@@ -12,7 +12,7 @@ vi.mock("@xterm/xterm",()=>({Terminal:class {
 }}));
 vi.mock("@xterm/addon-fit",()=>({FitAddon:class{fit(){}}}));
 afterEach(()=>{cleanup();vi.restoreAllMocks();vi.unstubAllGlobals();});
-it("does not replay queued terminal input after the panel was disposed",async()=>{
+it("flushes typed terminal input to its original shell after switching tabs",async()=>{
  vi.stubGlobal("ResizeObserver",class{observe(){}disconnect(){}});
  useWorkbench.setState({root:"fixture",projectPath:"."});
  vi.spyOn(bridge,"onTerminalEvent").mockResolvedValue(()=>undefined);
@@ -26,5 +26,6 @@ it("does not replay queued terminal input after the panel was disposed",async()=
  act(()=>terminal.input("first"));await waitFor(()=>expect(write).toHaveBeenCalledTimes(1));
  act(()=>terminal.input("queued"));ui.unmount();
  await act(async()=>{finish();});
- expect(write).toHaveBeenCalledTimes(1);
+ await waitFor(()=>expect(write).toHaveBeenCalledTimes(2));
+ expect(write).toHaveBeenNthCalledWith(2,"shell","queued");
 });

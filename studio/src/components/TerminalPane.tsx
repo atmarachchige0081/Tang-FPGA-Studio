@@ -58,7 +58,9 @@ export function TerminalPane(): React.JSX.Element {
     }); observer.observe(host.current);
     const input = term.onData((data) => {
       const id = session.current; if (!id || disposed) return;
-      writes = writes.then(() => { if (!disposed && session.current === id) return bridge.terminalWrite(id,data); }).catch((reason) => { if (!disposed) setError(String(reason)); });
+      // Tab switches unmount this view but keep the native shell alive. Flush
+      // bytes already accepted from xterm to their original session in order.
+      writes = writes.then(() => bridge.terminalWrite(id,data)).catch((reason) => { if (!disposed) setError(String(reason)); });
     });
     void (async () => {
       stop = await bridge.onTerminalEvent(receive);
