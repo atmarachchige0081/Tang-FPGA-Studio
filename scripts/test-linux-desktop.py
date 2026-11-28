@@ -168,7 +168,11 @@ def main():
                         break
                     time.sleep(.1)
                 assert js("return !document.querySelector('.open-project-dialog')"), 'Recognized project did not open'
-                assert invoke('workspace_snapshot')['projectPath'].endswith('03_uart_terminal')
+                # Startup snapshots intentionally return the welcome state;
+                # reopening a project must be the user's explicit choice.
+                reopened = invoke('workspace_snapshot')
+                assert reopened['projectPath'] == '.' and not reopened['project']
+                assert reopened['recentProjects'][0].endswith('03_uart_terminal')
                 passed('Native folder recognition and existing-project dialog opened a real configured project')
                 if args.ai_fixture:
                     status = invoke('ai_connect', {'root': root, 'project': 'projects/03_uart_terminal'})
@@ -294,6 +298,14 @@ def main():
                         break
                     time.sleep(.2)
                 assert reloaded, 'Packaged UI did not reload into a new document'
+                # The welcome screen is opt-in, even when a project was active
+                # before reload. Exercise its real Continue action.
+                for _ in range(150):
+                    continued = js("const button = document.querySelector('.welcome-continue button'); if (button) button.click(); return !!button;")
+                    if continued:
+                        break
+                    time.sleep(.2)
+                assert continued, 'Welcome screen did not offer the recent project'
                 for _ in range(150):
                     opened = js("const file = Array.from(document.querySelectorAll('button.tree-row')).find(b => b.title === arguments[0]); if (file) file.click(); return !!file;", [path])
                     if opened:
