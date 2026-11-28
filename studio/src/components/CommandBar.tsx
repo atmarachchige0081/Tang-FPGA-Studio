@@ -5,12 +5,13 @@ import { useWorkbench } from "../store/workbench";
 interface Props { onRun: (action: BuildAction) => void; onSave: () => void; onStop: () => void }
 
 export function CommandBar({ onRun, onSave, onStop }: Props): React.JSX.Element {
-  const { runningJob, setView, board } = useWorkbench();
+  const { runningJob, setView, board, activePath, tabs } = useWorkbench();
+  const active = tabs.find((tab) => tab.path === activePath);
   const nav = (view: WorkbenchView, title: string, Icon: typeof BarChart3) => <button className="tool-button view-button" onClick={() => setView(view)} title={title} aria-label={`Open ${title}`}><Icon size={15} /><span>{title}</span></button>;
   return (
     <div className="commandbar">
       <div className="command-group">
-        <button className="tool-button" onClick={onSave} title="Save active file"><Save size={16} /><span>Save</span></button>
+        <button className="tool-button" onClick={onSave} title={active?.previewReason ?? "Save active file"} disabled={!active || Boolean(active.previewReason)}><Save size={16} /><span>Save</span></button>
         <span className="tool-separator" />
         <button className="tool-button" onClick={() => onRun("lint")} disabled={Boolean(runningJob)}><Bug size={16} /><span>Lint</span></button>
         <button className="tool-button" onClick={() => onRun("sim")} disabled={Boolean(runningJob)}><Play size={16} /><span>Simulate</span></button>

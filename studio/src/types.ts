@@ -76,6 +76,7 @@ export interface ProjectNode {
 }
 
 export interface OpenFile {
+  previewReason?: string;
   externalContent?: string;
   externalMissing?: boolean;
   externallyUpdated?: number;

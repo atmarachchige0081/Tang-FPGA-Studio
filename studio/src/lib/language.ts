@@ -7,6 +7,8 @@ const extensionLanguages: Record<string, string> = {
   sdc: "plaintext",
   json: "json",
   jsonc: "json",
+  log: "plaintext",
+  vcd: "plaintext",
   md: "markdown",
   ps1: "powershell",
   py: "python",

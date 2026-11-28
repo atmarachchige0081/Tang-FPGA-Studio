@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tang FPGA Studio — Starting</title>
+    <script src="/splash-theme.js"></script>
+    <link rel="stylesheet" href="/src/styles/splash.css" />
+  </head>
+  <body>
+    <main class="splash" aria-label="Tang FPGA Studio startup">
+      <div class="splash-mark" aria-hidden="true">
+        <svg width="39" height="39" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="11" y="11" width="26" height="26" rx="4"/><rect x="18" y="18" width="12" height="12" rx="1"/><path d="M17 5v6m7-6v6m7-6v6M17 37v6m7-6v6m7-6v6M5 17h6m-6 7h6m-6 7h6m26-14h6m-6 7h6m-6 7h6"/></svg>
+      </div>
+      <div class="splash-wordmark">Tang FPGA Studio</div>
+      <div class="splash-tagline">Built for Everyone</div>
+      <div class="splash-progress" role="progressbar" aria-label="Startup progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="5"><div id="splash-fill"></div></div>
+      <div class="splash-row"><span id="splash-message">Opening workspace</span><span id="splash-percent">5%</span></div>
+      <button id="splash-recover" type="button" hidden>Open Studio anyway</button>
+    </main>
+    <script type="module" src="/src/splash.ts"></script>
+  </body>
+</html>

@@ -128,15 +128,15 @@ export const useWorkbench = create<WorkbenchState>((set) => ({
   setFileChanges: (fileChanges,changeTrackingLimited,revision) => set((s) => revision !== undefined && revision < s.fileChangeRevision ? s : {fileChanges,changeTrackingLimited,fileChangeRevision:revision ?? s.fileChangeRevision}),
   openChangeReview: (path) => set((s) => ({changeReviewOpen:true,changeReviewPath:path ?? s.fileChanges[0]?.path ?? null})),
   closeChangeReview: () => set({changeReviewOpen:false}),
-  setWorkspace: (root, project, projectPath, tree, recentProjects = []) => set({ root, project, projectPath, tree, recentProjects, ready: true, build: null, board: null, git: null, diagnostics: [], fileChanges: [], fileChangeRevision: 0, changeReviewOpen: false, changeReviewPath: null, changeTrackingLimited: false, tabs: [], activePath: null, editorSelection: "", editorCursor: null, view: "welcome", hdlIndex: null, intelligenceStatus: "idle", navigation: null }),
+  setWorkspace: (root, project, projectPath, tree, recentProjects = []) => set({ root, project, projectPath, tree, recentProjects, ready: true, build: null, board: null, git: null, diagnostics: [], fileChanges: [], fileChangeRevision: 0, changeReviewOpen: false, changeReviewPath: null, changeTrackingLimited: false, tabs: [], activePath: null, editorSelection: "", editorCursor: null, view: "welcome", sidebarOpen: Boolean(project), aiPanelOpen: false, hdlIndex: null, intelligenceStatus: "idle", navigation: null }),
   refreshProjectTree: (tree) => set({ tree, hdlIndex: null, intelligenceStatus: "idle" }),
   setActivity: (activity) => set({ activity, sidebarOpen: true }),
-  setView: (view) => set({ view }),
+  setView: (view) => set((state) => ({ view: state.project ? view : "welcome" })),
   setBottomPanel: (bottomPanel) => set({ bottomPanel, bottomOpen: true }),
   toggleBottom: () => set((state) => ({ bottomOpen: !state.bottomOpen })),
   toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
-  toggleAiPanel: () => set((state) => ({ aiPanelOpen: !state.aiPanelOpen })),
-  setAiPanelOpen: (aiPanelOpen) => set({ aiPanelOpen }),
+  toggleAiPanel: () => set((state) => ({ aiPanelOpen: state.project ? !state.aiPanelOpen : false })),
+  setAiPanelOpen: (aiPanelOpen) => set((state) => ({ aiPanelOpen: Boolean(state.project) && aiPanelOpen })),
   setTheme: (theme) => {
     writeStoredTheme(theme);
     set({ theme });

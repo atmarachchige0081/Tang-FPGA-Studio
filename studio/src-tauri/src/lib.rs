@@ -33,6 +33,94 @@ use runner::JobRegistry;
 use serde_json::Value;
 use tauri::{AppHandle, State};
 
+#[derive(Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct StartupDisplay {
+    progress: u8,
+    message: String,
+    warning: bool,
+}
+
+struct StartupRegistry(std::sync::Mutex<StartupDisplay>);
+
+impl Default for StartupRegistry {
+    fn default() -> Self {
+        Self(std::sync::Mutex::new(StartupDisplay {
+            progress: 5,
+            message: "Opening workspace".into(),
+            warning: false,
+        }))
+    }
+}
+
+#[tauri::command]
+fn startup_status(registry: State<'_, StartupRegistry>) -> Result<StartupDisplay, String> {
+    registry
+        .0
+        .lock()
+        .map(|value| value.clone())
+        .map_err(|_| "Startup status is unavailable".into())
+}
+
+#[tauri::command]
+fn startup_progress(
+    window: tauri::WebviewWindow,
+    app: AppHandle,
+    registry: State<'_, StartupRegistry>,
+    progress: u8,
+    message: String,
+    warning: bool,
+) -> Result<(), String> {
+    use tauri::Emitter;
+    if window.label() != "main" || progress > 100 || message.len() > 160 {
+        return Err("Invalid startup update".into());
+    }
+    let update = StartupDisplay {
+        progress,
+        message,
+        warning,
+    };
+    *registry
+        .0
+        .lock()
+        .map_err(|_| "Startup status is unavailable")? = update.clone();
+    app.emit_to("splash", "startup-progress", update)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn startup_finish(window: tauri::WebviewWindow, app: AppHandle) -> Result<(), String> {
+    use tauri::Manager;
+    if window.label() != "main" {
+        return Err("Only the Studio window may finish startup".into());
+    }
+    let main = app
+        .get_webview_window("main")
+        .ok_or("Studio window is unavailable")?;
+    main.show().map_err(|error| error.to_string())?;
+    main.set_focus().map_err(|error| error.to_string())?;
+    if let Some(splash) = app.get_webview_window("splash") {
+        splash.close().map_err(|error| error.to_string())?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn startup_recover(window: tauri::WebviewWindow, app: AppHandle) -> Result<(), String> {
+    use tauri::{Emitter, Manager};
+    if window.label() != "splash" {
+        return Err("Only the splash window may request startup recovery".into());
+    }
+    let main = app
+        .get_webview_window("main")
+        .ok_or("Studio window is unavailable")?;
+    app.emit_to("main", "startup-recover", ())
+        .map_err(|error| error.to_string())?;
+    main.show().map_err(|error| error.to_string())?;
+    main.set_focus().map_err(|error| error.to_string())?;
+    window.close().map_err(|error| error.to_string())
+}
+
 async fn blocking<T, F>(label: &'static str, operation: F) -> Result<T, String>
 where
     T: Send + 'static,
@@ -167,6 +255,11 @@ async fn open_project(
 #[tauri::command]
 async fn read_text_file(root: String, path: String) -> Result<String, String> {
     blocking("File read", move || project::read_text(&root, &path)).await
+}
+
+#[tauri::command]
+async fn preview_text_file(root: String, path: String) -> Result<project::TextPreview, String> {
+    blocking("Text preview", move || project::preview_text(&root, &path)).await
 }
 
 #[tauri::command]
@@ -781,7 +874,7 @@ pub fn run() -> Result<(), String> {
         .on_window_event(|window, event| {
             use tauri::{Emitter, Manager};
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                if window.state::<JobRegistry>().is_active() {
+                if window.label() == "main" && window.state::<JobRegistry>().is_active() {
                     api.prevent_close();
                     let _ = window.emit("runtime-warning", "A hardware or build task is still running. Wait for it to finish before closing the app.");
                 }
@@ -807,16 +900,19 @@ pub fn run() -> Result<(), String> {
             Ok(())
         })
         .manage(JobRegistry::default())
+        .manage(StartupRegistry::default())
         .manage(changes::ChangeRegistry::default())
         .manage(SerialRegistry::default())
         .manage(AiRegistry::default())
         .manage(std::sync::Arc::new(terminal::TerminalRegistry::default()))
         .invoke_handler(tauri::generate_handler![
+            startup_status, startup_progress, startup_finish, startup_recover,
             workspace_snapshot,
             poll_project_changes, mark_change_reviewed,
             terminal_open, terminal_write, terminal_resize, terminal_close,
             sync_project_files, project_tree,
             open_project,
+            preview_text_file,
             recognize_project_folder,
             read_text_file,
             write_text_file,

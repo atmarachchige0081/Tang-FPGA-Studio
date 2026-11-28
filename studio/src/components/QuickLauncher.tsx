@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Activity, Bug, CircuitBoard, FilePlus2, ListChecks, Moon, Network, Play, Radio, Save, ScanSearch, Search, Sun, Waves, X } from "lucide-react";
+import { Activity, Bug, CircuitBoard, FilePlus2, FolderOpen, ListChecks, Moon, Network, Play, Radio, Save, ScanSearch, Search, Sun, Waves, X } from "lucide-react";
 import { confirmDiscardUnsaved } from "../lib/documents";
 import { useWorkbench } from "../store/workbench";
 import type { BuildAction, WorkbenchView } from "../types";
@@ -83,7 +83,9 @@ export function QuickLauncher({ onRun, onSave }: Props): React.JSX.Element | nul
     window.setTimeout(() => window.dispatchEvent(new CustomEvent("fpga-studio:workspace-search", { detail: { mode } })), 0);
   };
   const execute = (action: LauncherAction) => { action.run(); setOpen(false); };
-  const recommended: LauncherAction = store.diagnostics.some((item) => item.severity === "error")
+  const recommended: LauncherAction = !store.project
+    ? { id: "begin", label: "Start an FPGA project", detail: "Choose a template or configure a target", group: "Recommended", icon: FilePlus2, keywords: "start begin new project", run: store.openProjectWizard }
+    : store.diagnostics.some((item) => item.severity === "error")
     ? { id: "problems", label: "Review errors before continuing", detail: "Open Problems and fix the first reported issue", group: "Recommended", icon: Bug, keywords: "errors problems diagnostics fix", run: () => store.setBottomPanel("problems") }
     : store.build?.status === "passed"
       ? { id: "verification-next", label: "Review the verification evidence", detail: "Your latest build passed; check freshness, JTAG, and hardware stages", group: "Recommended", icon: ListChecks, keywords: "verification pipeline evidence hardware", run: () => go("verification") }
@@ -92,6 +94,7 @@ export function QuickLauncher({ onRun, onSave }: Props): React.JSX.Element | nul
   const actions = useMemo<LauncherAction[]>(() => [
     recommended,
     { id: "new", label: "Create a verified FPGA project", detail: "Choose a board-aware beginner template", group: "Project", icon: FilePlus2, keywords: "new create template board", run: store.openProjectWizard },
+    { id: "open", label: "Open an existing project", detail: "Choose a Studio project folder", group: "Project", icon: FolderOpen, keywords: "open recent folder project", run: () => window.dispatchEvent(new Event("fpga-studio:open-project")) },
     { id: "save", label: "Save active source file", detail: "Write the current editor tab to disk", group: "Project", icon: Save, keywords: "save file ctrl s", run: onSave },
     { id: "files", label: "Go to project file", detail: "Indexed filename navigation · Ctrl+P", group: "Project", icon: Search, keywords: "open file quick ctrl p", run: () => search("files") },
     { id: "symbols", label: "Go to HDL symbol", detail: "Modules, ports, signals, parameters, functions · Ctrl+T", group: "Project", icon: ScanSearch, keywords: "symbol definition module signal ctrl t", run: () => search("symbols") },
@@ -113,7 +116,7 @@ export function QuickLauncher({ onRun, onSave }: Props): React.JSX.Element | nul
   ], [recommended, store.theme, store.openProjectWizard, onRun, onSave]);
 
   const normalized = query.trim().toLowerCase();
-  const filtered = actions.filter((action) => !normalized || `${action.label} ${action.detail} ${action.keywords}`.toLowerCase().includes(normalized));
+  const filtered = actions.filter((action) => (store.project || ["begin", "new", "open", "theme"].includes(action.id)) && (!normalized || `${action.label} ${action.detail} ${action.keywords}`.toLowerCase().includes(normalized)));
   const safeSelected = Math.min(selected, Math.max(0, filtered.length - 1));
   if (!open) return null;
 

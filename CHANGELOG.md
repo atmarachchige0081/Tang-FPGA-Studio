@@ -2,6 +2,17 @@
 
 All notable user-facing changes are recorded here.
 
+## 3.6.0 — 2026-11-28
+
+- Added a separate native splash window with startup progress, tool checks and a recovery path. Its theme and stylesheet load before the first painted frame.
+- Removed the in-app release-notes screen; release information remains on GitHub and in the documentation.
+- Start on a focused welcome page instead of automatically reopening the last project. Continue a recent project, open a folder or create a project when ready.
+- Open JSON, log and VCD files as text. Large files have bounded, read-only previews; generated logs and waveforms cannot be accidentally saved over.
+- Refined the project wizard, search control and compact layouts so actions and fields stay reachable in smaller windows and both themes.
+- Fixed project-creation rollback so a duplicate name cannot remove an existing project, and incomplete cleanup reports the remaining folder.
+- Added startup, file-preview, navigation and responsive-layout regression coverage.
+- Refreshed the pinned frontend toolchain and sanitizer dependencies; the release dependency audit reports no known npm advisories.
+
 ## 3.5.0 — 2026-10-16
 
 - Replace the placeholder terminal with a real project shell and recoverable PTY session.

@@ -32,6 +32,12 @@ describe("native navigation controls", () => {
     expect(screen.queryByRole("menu")).toBeNull();
   }, 15_000);
 
+  it("does not expose an in-app release-notes screen", () => {
+    render(<TitleBar onRun={vi.fn()} onSave={vi.fn()}/>);
+    fireEvent.click(screen.getByRole("button", { name: "Help" }));
+    expect(screen.queryByRole("menuitem", { name: "Release notes" })).toBeNull();
+  });
+
   it("opens the Ctrl-K action center and navigates to UART", () => {
     render(<QuickLauncher onRun={vi.fn()} onSave={vi.fn()}/>);
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
@@ -40,6 +46,15 @@ describe("native navigation controls", () => {
     fireEvent.click(screen.getByRole("button", { name: /Open UART terminal/i }));
     expect(useWorkbench.getState().view).toBe("uart");
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("shows only useful starter actions before a project is open", () => {
+    useWorkbench.setState({ project: "", recentProjects: [] });
+    render(<QuickLauncher onRun={vi.fn()} onSave={vi.fn()}/>);
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    expect(screen.getByRole("button", { name: /Start an FPGA project/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Open an existing project/i })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Build bitstream/i })).toBeNull();
   });
 
   it("wires hardware navigation from both compact controls", () => {

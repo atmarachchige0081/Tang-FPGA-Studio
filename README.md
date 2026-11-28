@@ -15,13 +15,17 @@ hardware in one desktop workspace. Tang FPGA Studio brings editing, simulation,
 building and programming together so you can spend more time learning digital
 design and making things.
 
+Version 3.6 opens on a quiet welcome page after a progress splash. Choose a
+recent project, open a folder, or create a new project when you are ready; the
+previous project's files are not opened automatically.
+
 Free and open source. Available for Windows and Ubuntu 22.04 or newer.
 
 [Download](https://github.com/atmarachchige0081/Tang-FPGA-Studio/releases/latest) ·
 [Get started](INSTALL.md) · [Linux installation](docs/LINUX.md) ·
 [Examples](projects/) · [Report an issue](https://github.com/atmarachchige0081/Tang-FPGA-Studio/issues)
 
-![Tang FPGA Studio with a Verilog project open](docs/images/studio-main.png)
+![Tang FPGA Studio 3.6 welcome screen](docs/images/studio-main.png)
 
 ## From your first LED to your own hardware
 
@@ -39,6 +43,8 @@ board constraints and a simulation testbench you can inspect and change.
 **Write your design.** Use a source editor with HDL completion, symbol navigation
 and diagnostics. Open existing Studio projects, organize files and work in a
 compact desktop layout with adjustable panels and dark or light themes.
+JSON files are editable as text; generated logs and VCD waveforms are available
+as read-only text previews, with a size limit for very large files.
 
 **See how it behaves.** Run simulations and inspect waveforms before touching
 the board. Explore synthesized logic, timing and resource use as your design grows.
@@ -52,9 +58,10 @@ make changes using project context. Review saved edits in a native before/after
 view, respond to approvals and steer the conversation as you work. The editor
 and FPGA tools also work without an AI account.
 
-![Tang FPGA Studio light workspace](docs/images/studio-main-light.png)
+![Tang FPGA Studio 3.6 welcome screen in light mode](docs/images/studio-main-light.png)
 
-Screenshots show the native Linux application with a UART example project.
+Screenshots show the Studio frontend preview; native window chrome and hardware
+access vary by platform.
 
 ## Get started
 
@@ -75,6 +82,8 @@ setup. The [IDE guide](ide/README.md) explains everyday commands and shortcuts.
 FPGA tools are installed separately from the native application packages; the
 Windows guided installer offers that setup for you. Check its release version,
 since the installer is published through a separate pipeline.
+See [what changed in 3.6](docs/RELEASE_3.6.0.md) for startup and file-preview
+details.
 
 ## Supported Tang boards
 

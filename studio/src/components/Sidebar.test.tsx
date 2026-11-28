@@ -25,6 +25,37 @@ beforeEach(async () => {
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
+describe("beginner Explorer", () => {
+  it("shows project actions instead of an empty file tree before a project is opened", () => {
+    useWorkbench.setState({ project: "", activity: "explorer", tree: [] });
+    render(<Sidebar/>);
+    expect(screen.getByText("No project open")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Open project" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "New file" })).toBeNull();
+  });
+
+  it("hides generated build files until requested and opens VCD as a read-only preview", async () => {
+    useWorkbench.setState({ activity: "explorer", tree: [
+      { kind: "directory", name: "build", path: "build", children: [{ kind: "file", name: "waves.vcd", path: "build/waves.vcd" }, { kind: "file", name: "timing.json", path: "build/timing.json" }] },
+      { kind: "directory", name: "rtl", path: "rtl", children: [{ kind: "file", name: "top.sv", path: "rtl/top.sv" }] },
+    ] });
+    const preview = vi.spyOn(bridge, "previewText").mockImplementation(async (_root, path) => path.endsWith(".vcd")
+      ? { content: "$date\n", readOnlyReason: "Log and waveform files open read-only." }
+      : { content: "{\"passed\": true}\n", readOnlyReason: null });
+    render(<Sidebar/>);
+    expect(screen.queryByText("build")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Show generated files" }));
+    expect(screen.getByText("build")).toBeTruthy();
+    fireEvent.click(screen.getByText("waves.vcd"));
+    await waitFor(() => expect(preview).toHaveBeenCalledWith("workspace-a", "build/waves.vcd"));
+    await waitFor(() => expect(useWorkbench.getState().tabs.find((tab) => tab.path === "build/waves.vcd")?.previewReason).toBeTruthy());
+    expect(useWorkbench.getState().tabs.find((tab) => tab.path === "build/waves.vcd")).toMatchObject({ language: "plaintext", content: "$date\n" });
+    fireEvent.click(screen.getByText("timing.json"));
+    await waitFor(() => expect(useWorkbench.getState().tabs.find((tab) => tab.path === "build/timing.json")?.language).toBe("json"));
+    expect(useWorkbench.getState().tabs.find((tab) => tab.path === "build/timing.json")?.previewReason).toBeUndefined();
+  });
+});
+
 async function startReplacement(waitForStart = true) {
   const ui = render(<Sidebar/>);
   fireEvent.change(screen.getByLabelText("Find in project"), { target: { value: "before" } });

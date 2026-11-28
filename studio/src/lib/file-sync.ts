@@ -6,8 +6,9 @@ import { useWorkbench } from "../store/workbench";
 export function useProjectFileSync(): void {
   const root = useWorkbench((s) => s.root);
   const project = useWorkbench((s) => s.projectPath);
+  const hasProject = useWorkbench((s) => Boolean(s.project));
   useEffect(() => {
-    if (!root) return;
+    if (!root || !hasProject) return;
     let disposed = false, busy = false, treeBusy = false, journalBusy = false;
     let journalRevision: number | undefined;
     const versions = new Map<string, string>();
@@ -26,7 +27,7 @@ export function useProjectFileSync(): void {
     const sync = async () => {
       if (busy || !current()) return;
       busy = true;
-      const allPaths = useWorkbench.getState().tabs.map((tab) => tab.path);
+      const allPaths = useWorkbench.getState().tabs.filter((tab) => !tab.previewReason).map((tab) => tab.path);
       if (batchStart >= allPaths.length) batchStart = 0;
       const paths = allPaths.slice(batchStart, batchStart + 64);
       batchStart += paths.length;
@@ -81,5 +82,5 @@ export function useProjectFileSync(): void {
     }).then((unlisten) => { if (disposed) unlisten(); else stop = unlisten; }).catch(() => undefined);
     refresh();
     return () => { disposed = true; stopTabs(); stop?.(); clearInterval(interval); clearInterval(treeInterval); clearInterval(journalInterval); window.removeEventListener("focus", refresh); window.removeEventListener("fpga-studio:files-changed", refresh); };
-  }, [root, project]);
+  }, [root, project, hasProject]);
 }

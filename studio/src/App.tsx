@@ -9,11 +9,11 @@ import { EditorWorkspace } from "./components/EditorWorkspace";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Sidebar } from "./components/Sidebar";
 import { StatusBar } from "./components/StatusBar";
+import { StartupSplash, type StartupState, type StartupStep, type StartupStatus } from "./components/StartupSplash";
 import { TitleBar } from "./components/TitleBar";
 import { ProjectChangeReview } from "./components/ProjectChangeReview";
 import { OpenProjectDialog } from "./components/OpenProjectDialog";
 import { ProjectWizard } from "./components/ProjectWizard";
-import { ReleaseNotes } from "./components/ReleaseNotes";
 import { QuickLauncher } from "./components/QuickLauncher";
 import { DashboardView, HardwareView, NetlistView, UartView, WaveformView, WelcomeView } from "./components/WorkbenchViews";
 import { AnalysisView } from "./components/AnalysisView";
@@ -38,11 +38,26 @@ const viewComponents: Record<Exclude<WorkbenchView, "editor" | "verification" | 
   welcome: WelcomeView,
 };
 
+async function startupTimeout<T>(operation: Promise<T>, milliseconds: number, label: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      operation,
+      new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`${label} timed out.`)), milliseconds); }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 function Workbench(): React.JSX.Element {
   const store = useWorkbench();
   useProjectFileSync();
   const layout = usePanelLayout((state) => state.sizes);
   const [runtimeError, setRuntimeError] = useState<string | null>(null);
+  const [startup, setStartup] = useState<StartupState | null>(() => useWorkbench.getState().ready ? null : {
+    steps: { workspace: "running", plugins: "pending", toolchain: "pending" }, warning: null, canContinue: false,
+  });
   const runLock = useRef(false);
   const saveLock = useRef(false);
   const documentationCaptureApplied = useRef(false);
@@ -88,6 +103,17 @@ function Workbench(): React.JSX.Element {
   }, []);
 
   useEffect(() => {
+    if (!bridge.isDesktop()) return;
+    let disposed = false;
+    let unlisten: (() => void) | undefined;
+    void import("@tauri-apps/api/event").then(({ listen }) => listen("startup-recover", () => {
+      setRuntimeError("Startup was interrupted. Check Output for details before building or programming.");
+      setStartup(null);
+    })).then((stop) => { if (disposed) stop(); else unlisten = stop; }).catch(() => undefined);
+    return () => { disposed = true; unlisten?.(); };
+  }, []);
+
+  useEffect(() => {
     const protectUnsaved = (event: BeforeUnloadEvent) => {
       if (!hasUnsavedChanges(useWorkbench.getState().tabs)) return;
       event.preventDefault();
@@ -129,15 +155,44 @@ function Workbench(): React.JSX.Element {
   useEffect(() => {
     let disposed = false;
     if (!useWorkbench.getState().ready) void (async () => {
-      const snapshot = await bridge.workspaceSnapshot();
-      if (disposed) return;
-      store.setWorkspace(snapshot.root, snapshot.project, snapshot.projectPath, snapshot.tree, snapshot.recentProjects);
-      const [summary, board] = await Promise.all([
-        bridge.buildSummary(snapshot.root, snapshot.projectPath),
-        bridge.activeBoard(snapshot.root, snapshot.projectPath),
-      ]);
-      if (!disposed) { store.setBuild(summary); store.setBoard(board); }
-      void bridge.gitStatus(snapshot.root, snapshot.projectPath).then((status) => { if (!disposed) store.setGit(status); }).catch(() => undefined);
+      const started = Date.now();
+      const step = (id: StartupStep, status: StartupStatus) => {
+        if (!disposed) setStartup((current) => current ? { ...current, steps: { ...current.steps, [id]: status } } : null);
+      };
+      const warnings: string[] = [];
+      try {
+        const snapshot = await startupTimeout(bridge.workspaceSnapshot(), 15_000, "Workspace check");
+        if (disposed) return;
+        store.setWorkspace(snapshot.root, snapshot.project, snapshot.projectPath, snapshot.tree, snapshot.recentProjects);
+        step("workspace", "done");
+        step("plugins", "running");
+        try {
+          const plugins = await startupTimeout(bridge.plugins(snapshot.root), 10_000, "Plugin check");
+          const invalid = plugins.filter((plugin) => !plugin.valid);
+          if (!plugins.length) warnings.push("No plugins were found.");
+          if (invalid.length) warnings.push(`${invalid.length} plugin${invalid.length === 1 ? "" : "s"} need attention.`);
+          step("plugins", !plugins.length || invalid.length ? "warning" : "done");
+        } catch (error) {
+          warnings.push(error instanceof Error ? error.message : "Plugins could not be checked.");
+          step("plugins", "warning");
+        }
+        // A remembered project is not opened here. Project reports, Git, board data and
+        // the project-specific doctor run only after the user chooses a project.
+        step("toolchain", "skipped");
+        if (Date.now() - started < 800) await new Promise((resolve) => setTimeout(resolve, 800 - (Date.now() - started)));
+        if (disposed) return;
+        if (warnings.length) setStartup((current) => current ? { ...current, warning: warnings.join(" "), canContinue: true } : null);
+        else {
+          await bridge.startupProgress(100, "Ready to create", false).catch(() => undefined);
+          await new Promise((resolve) => setTimeout(resolve, 350));
+          if (!disposed) setStartup(null);
+        }
+      } catch (error) {
+        if (disposed) return;
+        const message = error instanceof Error ? error.message : String(error);
+        store.appendOutput({ jobId: "startup", phase: "workspace", stream: "stderr", message, timestamp: new Date().toISOString() });
+        setStartup((current) => current ? { ...current, steps: { ...current.steps, workspace: "warning" }, warning: `Workspace could not open: ${message}`, canContinue: true } : null);
+      }
     })().catch((error: unknown) => {
       store.appendOutput({ jobId: "startup", phase: "workspace", stream: "stderr", message: error instanceof Error ? error.message : String(error), timestamp: new Date().toISOString() });
     });
@@ -150,6 +205,27 @@ function Workbench(): React.JSX.Element {
     });
     return () => { disposed = true; unlisten?.(); };
   }, []);
+
+  useEffect(() => {
+    if (!bridge.isDesktop()) return;
+    if (!startup) {
+      void bridge.startupFinish().catch((error) => setRuntimeError(String(error)));
+      return;
+    }
+    const { steps, warning, canContinue } = startup;
+    const progress = steps.toolchain === "done" || steps.toolchain === "warning" ? 100
+      : steps.toolchain === "running" ? 80
+        : steps.plugins === "done" || steps.plugins === "warning" ? 65
+          : steps.plugins === "running" ? 48
+            : steps.workspace === "done" || steps.workspace === "warning" ? 35 : 8;
+    const message = warning ? "Checks need attention" : steps.toolchain === "running" ? "Checking build tools"
+      : steps.plugins === "running" ? "Loading plugins" : steps.workspace === "running" ? "Opening workspace" : "Ready to create";
+    void bridge.startupProgress(progress, message, Boolean(warning)).catch(() => undefined);
+    if (!canContinue) return;
+    setRuntimeError(warning);
+    const timer = window.setTimeout(() => setStartup(null), 1800);
+    return () => window.clearTimeout(timer);
+  }, [startup]);
 
   useEffect(() => {
     if (!import.meta.env.DEV || !store.ready || documentationCaptureApplied.current) return;
@@ -172,7 +248,6 @@ function Workbench(): React.JSX.Element {
       health: "health",
       verification: "verification",
       launcher: "welcome",
-      "release-notes": "welcome",
       "project-wizard": "welcome",
       "custom-project": "welcome",
       "project-search": "welcome",
@@ -193,6 +268,10 @@ function Workbench(): React.JSX.Element {
   }, [store.ready]);
 
   const run = useCallback(async (action: BuildAction) => {
+    if (!store.project) {
+      setRuntimeError("Open a project before running FPGA tools.");
+      return false;
+    }
     if (store.runningJob || runLock.current) return false;
     runLock.current = true;
     const optimisticId = `starting-${Date.now()}`;
@@ -226,6 +305,7 @@ function Workbench(): React.JSX.Element {
     if (saveLock.current) return;
     const active = store.tabs.find((tab) => tab.path === store.activePath);
     if (!active) return;
+    if (active.previewReason) { setRuntimeError(active.previewReason); return; }
     saveLock.current = true;
     try {
       if (active.externalContent !== undefined && !await confirmAction("This file changed on disk. Replace the disk version with your editor contents?")) return;
@@ -248,7 +328,9 @@ function Workbench(): React.JSX.Element {
     catch (error) { store.appendOutput({ jobId: "cancel", phase: "cancel", stream: "stderr", message: String(error), timestamp: new Date().toISOString() }); }
   }, [store.runningJob]);
 
-  const content = store.view === "editor"
+  const content = !store.project
+    ? <WelcomeView />
+    : store.view === "editor"
     ? <EditorWorkspace />
     : store.view === "verification"
       ? <VerificationView onRun={(action) => void run(action)} />
@@ -257,6 +339,7 @@ function Workbench(): React.JSX.Element {
         : store.view === "health"
           ? <DesignHealthView onRun={run} />
           : (() => { const View = viewComponents[store.view]; return <View />; })();
+  if (startup) return bridge.isDesktop() ? <div/> : <StartupSplash state={startup} onContinue={() => setStartup(null)}/>;
   return <><div className="app-shell" style={panelLayoutStyle(layout)}>
     {runtimeError && <div className="runtime-notice" role="alert"><span>{runtimeError}</span><button onClick={() => { store.setBottomPanel("output"); setRuntimeError(null); }}>Show output</button><button aria-label="Dismiss error" onClick={() => setRuntimeError(null)}>Dismiss</button></div>}
     <ErrorBoundary label="Menu" compact><TitleBar onRun={(action) => void run(action)} onSave={() => void save()} /></ErrorBoundary>
@@ -264,13 +347,13 @@ function Workbench(): React.JSX.Element {
       <ErrorBoundary label="Navigation" compact><ActivityBar /></ErrorBoundary>
       {store.sidebarOpen && <><ErrorBoundary label="Sidebar" resetKey={store.projectPath} compact><Sidebar /></ErrorBoundary><PanelResizeHandle panel="sidebar"/></>}
       <main className="main-area">
-        <ErrorBoundary label="Toolbar" compact><CommandBar onRun={(action) => void run(action)} onSave={() => void save()} onStop={() => void stop()} /></ErrorBoundary>
+        {store.project && <ErrorBoundary label="Toolbar" compact><CommandBar onRun={(action) => void run(action)} onSave={() => void save()} onStop={() => void stop()} /></ErrorBoundary>}
         <div className="content-and-dock"><div className="content-surface"><ErrorBoundary label="Workspace view" resetKey={`${store.projectPath}/${store.view}`}>{content}</ErrorBoundary></div><ErrorBoundary label="Output panel" resetKey={store.bottomPanel} compact><BottomDock /></ErrorBoundary></div>
       </main>
       {store.aiPanelOpen && <ErrorBoundary label="Assistant"><AiPanel /></ErrorBoundary>}
     </div>
     <ErrorBoundary label="Status bar" compact><StatusBar /></ErrorBoundary>
-  </div><ErrorBoundary label="Change review"><ProjectChangeReview/></ErrorBoundary><ErrorBoundary label="Open project" compact><OpenProjectDialog /></ErrorBoundary><ErrorBoundary label="Project dialog" compact><ProjectWizard /></ErrorBoundary><ErrorBoundary label="Release notes" compact><ReleaseNotes /></ErrorBoundary><ErrorBoundary label="Command dialog" compact><QuickLauncher onRun={(action) => void run(action)} onSave={() => void save()} /></ErrorBoundary></>;
+  </div><ErrorBoundary label="Change review"><ProjectChangeReview/></ErrorBoundary><ErrorBoundary label="Open project" compact><OpenProjectDialog /></ErrorBoundary><ErrorBoundary label="Project dialog" compact><ProjectWizard /></ErrorBoundary><ErrorBoundary label="Command dialog" compact><QuickLauncher onRun={(action) => void run(action)} onSave={() => void save()} /></ErrorBoundary></>;
 }
 
 export function App(): React.JSX.Element {

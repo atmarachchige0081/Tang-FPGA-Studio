@@ -110,6 +110,13 @@ const demoBoards: BoardProfile[] = [demoBoard, {
 export const bridge = {
   isDesktop,
 
+  async startupProgress(progress: number, message: string, warning = false): Promise<void> {
+    if (isDesktop()) await invoke("startup_progress", { progress, message, warning });
+  },
+  async startupFinish(): Promise<void> {
+    if (isDesktop()) await invoke("startup_finish");
+  },
+
   async pollProjectChanges(root: string, project: string, since?: number): Promise<{ revision: number; changes: import("../types").ProjectFileChange[] | null; limited: boolean }> {
     if (isDesktop()) return invoke("poll_project_changes",{root,project,since});
     return {revision:0,changes:[],limited:false};
@@ -138,7 +145,7 @@ export const bridge = {
   },
   async workspaceSnapshot(): Promise<WorkspaceSnapshot> {
     if (isDesktop()) return invoke<WorkspaceSnapshot>("workspace_snapshot");
-    return { root: "Browser preview", project: "Tang Primer 20K Demo", projectPath: ".", tree: demoTree, recentProjects: [] };
+    return { root: "Browser preview", project: "", projectPath: ".", tree: [], recentProjects: ["projects/demo"] };
   },
 
   async recognizeProjectFolder(folder: string): Promise<Array<{ path: string; name: string; identification: string }>> {
@@ -155,6 +162,11 @@ export const bridge = {
     if (isDesktop()) return invoke<string>("read_text_file", { root, path });
     if (path === "rtl/top.sv") return demoSource;
     return `// Browser preview for ${path}\n`;
+  },
+
+  async previewText(root: string, path: string): Promise<{ content: string; readOnlyReason: string | null }> {
+    if (isDesktop()) return invoke("preview_text_file", { root, path });
+    return { content: await this.readText(root, path), readOnlyReason: null };
   },
 
   async writeText(root: string, path: string, content: string): Promise<void> {

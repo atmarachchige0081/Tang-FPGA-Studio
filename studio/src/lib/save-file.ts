@@ -5,6 +5,7 @@ import type { OpenFile } from "../types";
 
 /** Persist the submitted snapshot, keeping edits made during the write dirty. */
 export async function persistFile(root: string, project: string, file: OpenFile): Promise<boolean> {
+  if (file.previewReason) return false;
   const operation = watchWorkspace(root, project, file.path);
   try {
     if (!operation.current()) return false;

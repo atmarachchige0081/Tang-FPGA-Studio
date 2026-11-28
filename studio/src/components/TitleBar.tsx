@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Box, ChevronDown, Command, Cpu, Moon, PanelBottom, PanelLeft, Search, Sun } from "lucide-react";
 import { useWorkbench } from "../store/workbench";
-import { RELEASE_NOTES_VERSION } from "../lib/release-notes";
+import { STUDIO_VERSION } from "../lib/version";
 import type { BuildAction } from "../types";
 import { openQuickLauncher } from "./QuickLauncher";
 
@@ -44,41 +44,40 @@ export function TitleBar({ onRun, onSave }: Props): React.JSX.Element {
     file: [
       { label: "Open project folder…", shortcut: "Ctrl+O", run: () => window.dispatchEvent(new Event("fpga-studio:open-project")) },
       { label: "New FPGA project…", shortcut: "Ctrl+N", run: store.openProjectWizard },
-      { label: "Go to project file…", shortcut: "Ctrl+P", run: () => openSearch("files") },
-      { label: "Save active file", shortcut: "Ctrl+S", disabled: !store.activePath, run: onSave },
+      { label: "Go to project file…", shortcut: "Ctrl+P", disabled: !store.project, run: () => openSearch("files") },
+      { label: "Save active file", shortcut: "Ctrl+S", disabled: !store.activePath || Boolean(store.tabs.find((tab) => tab.path === store.activePath)?.previewReason), run: onSave },
     ],
     edit: [
       { label: "Open action center…", shortcut: "Ctrl+K", run: openQuickLauncher },
-      { label: store.aiPanelOpen ? "Close AI Assistant" : "Open AI Assistant", shortcut: "Ctrl+Shift+A", run: store.toggleAiPanel },
+      { label: store.aiPanelOpen ? "Close AI Assistant" : "Open AI Assistant", shortcut: "Ctrl+Shift+A", disabled: !store.project, run: store.toggleAiPanel },
       { label: "Toggle sidebar", run: store.toggleSidebar },
       { label: "Toggle output panel", run: store.toggleBottom },
       { label: store.theme === "light" ? "Use dark theme" : "Use light theme", shortcut: "Ctrl+Shift+L", run: toggleTheme },
     ],
     project: [
-      { label: "Project explorer", run: () => { store.setActivity("explorer"); store.setView("editor"); } },
-      { label: "Search project text…", shortcut: "Ctrl+Shift+F", run: () => openSearch("text") },
-      { label: "Go to HDL symbol…", shortcut: "Ctrl+T", run: () => openSearch("symbols") },
-      { label: "RTL analysis & architecture", run: () => store.setView("analysis") },
-      { label: "Verification center", run: () => store.setView("verification") },
-      { label: "Design Health", run: () => store.setView("health") },
-      { label: "Traceability explorer", run: () => store.setView("traceability") },
-      { label: "HDL pattern library", run: () => store.setActivity("ip") },
-      { label: "Source control", run: () => store.setActivity("source") },
+      { label: "Project explorer", disabled: !store.project, run: () => { store.setActivity("explorer"); store.setView("editor"); } },
+      { label: "Search project text…", shortcut: "Ctrl+Shift+F", disabled: !store.project, run: () => openSearch("text") },
+      { label: "Go to HDL symbol…", shortcut: "Ctrl+T", disabled: !store.project, run: () => openSearch("symbols") },
+      { label: "RTL analysis & architecture", disabled: !store.project, run: () => store.setView("analysis") },
+      { label: "Verification center", disabled: !store.project, run: () => store.setView("verification") },
+      { label: "Design Health", disabled: !store.project, run: () => store.setView("health") },
+      { label: "Traceability explorer", disabled: !store.project, run: () => store.setView("traceability") },
+      { label: "HDL pattern library", disabled: !store.project, run: () => store.setActivity("ip") },
+      { label: "Source control", disabled: !store.project, run: () => store.setActivity("source") },
       { label: "Installed providers", run: () => store.setActivity("extensions") },
     ],
     build: [
-      { label: "Lint HDL", disabled: Boolean(store.runningJob), run: () => onRun("lint") },
-      { label: "Run simulation", disabled: Boolean(store.runningJob), run: () => onRun("sim") },
-      { label: "Build bitstream", shortcut: "Ctrl+Shift+B", disabled: Boolean(store.runningJob), run: () => onRun("build") },
+      { label: "Lint HDL", disabled: !store.project || Boolean(store.runningJob), run: () => onRun("lint") },
+      { label: "Run simulation", disabled: !store.project || Boolean(store.runningJob), run: () => onRun("sim") },
+      { label: "Build bitstream", shortcut: "Ctrl+Shift+B", disabled: !store.project || Boolean(store.runningJob), run: () => onRun("build") },
     ],
     hardware: [
-      { label: "Hardware manager", run: () => store.setView("hardware") },
-      { label: "On-chip logic analyzer", run: () => store.setView("analyzer") },
-      { label: "UART terminal", run: () => store.setView("uart") },
-      { label: "Detect JTAG chain", disabled: Boolean(store.runningJob), run: () => onRun("detect") },
+      { label: "Hardware manager", disabled: !store.project, run: () => store.setView("hardware") },
+      { label: "On-chip logic analyzer", disabled: !store.project, run: () => store.setView("analyzer") },
+      { label: "UART terminal", disabled: !store.project, run: () => store.setView("uart") },
+      { label: "Detect JTAG chain", disabled: !store.project || Boolean(store.runningJob), run: () => onRun("detect") },
     ],
     help: [
-      { label: "Release notes", run: () => window.dispatchEvent(new Event("fpga-studio:release-notes")) },
       { label: "Search every action…", shortcut: "Ctrl+K", run: openQuickLauncher },
     ],
   };
@@ -90,12 +89,12 @@ export function TitleBar({ onRun, onSave }: Props): React.JSX.Element {
 
   return (
     <header className="titlebar" ref={menuRoot}>
-      <div className="brand-mark" aria-label="FPGA Studio"><Cpu size={17} /><span>FPGA Studio</span><span className="version-chip">{RELEASE_NOTES_VERSION}</span></div>
+      <div className="brand-mark" aria-label="FPGA Studio"><Cpu size={17} /><span>FPGA Studio</span><span className="version-chip">{STUDIO_VERSION}</span></div>
       <nav className="menu-strip" aria-label="Application menu">
         {renderMenu("file", "File")}{renderMenu("edit", "Edit")}{renderMenu("project", "Project")}{renderMenu("build", "Build")}{renderMenu("hardware", "Hardware")}{renderMenu("help", "Help")}
       </nav>
       <button className="command-search" title="Open command center" onClick={openQuickLauncher}>
-        <Search size={14} /><span>{store.project || "Open a workspace"}</span><kbd>Ctrl K</kbd><ChevronDown size={13} />
+        <Search size={14} /><span>{store.project || "Choose a project"}</span><kbd>Ctrl K</kbd><ChevronDown size={13} />
       </button>
       <div className="window-tools">
         <button className="icon-button" onClick={store.toggleSidebar} title="Toggle sidebar" aria-label="Toggle sidebar"><PanelLeft size={16} /></button>

@@ -30,7 +30,6 @@ if (-not (Get-Command npm.cmd -ErrorAction SilentlyContinue)) {
 $views = @(
     @{ Capture = 'welcome';       Theme = 'dark';  File = 'studio-main.png' },
     @{ Capture = 'welcome';       Theme = 'light'; File = 'studio-main-light.png' },
-    @{ Capture = 'release-notes'; Theme = 'dark';  File = 'studio-release-notes.png' },
     @{ Capture = 'project-wizard'; Theme = 'dark'; File = 'studio-project-wizard.png' },
     @{ Capture = 'custom-project'; Theme = 'dark'; File = 'studio-custom-project.png' },
     @{ Capture = 'project-search'; Theme = 'dark'; File = 'studio-project-search.png' },

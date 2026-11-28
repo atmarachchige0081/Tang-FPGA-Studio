@@ -11,7 +11,7 @@ const panels: Array<{ id: BottomPanel; label: string }> = [
 ];
 
 export function BottomDock(): React.JSX.Element {
-  const { bottomPanel, bottomOpen, setBottomPanel, toggleBottom, diagnostics, clearOutput, output } = useWorkbench();
+  const { bottomPanel, bottomOpen, setBottomPanel, toggleBottom, diagnostics, clearOutput, output, project } = useWorkbench();
   const copyOutput = () => { if (bottomPanel === "terminal") { window.dispatchEvent(new Event("fpga-studio:terminal-copy")); return; } void navigator.clipboard.writeText(output.map((event) => `[${event.phase}] ${event.message}`).join("\n")).catch(() => undefined); };
   return <section className={`bottom-dock ${bottomOpen ? "open" : "closed"}`}>
     {bottomOpen && <PanelResizeHandle panel="bottom"/>}
@@ -23,16 +23,16 @@ export function BottomDock(): React.JSX.Element {
       <button className="dock-icon" onClick={toggleBottom} title={bottomOpen ? "Collapse panel" : "Expand panel"}>{bottomOpen ? <ChevronDown size={15}/> : <ChevronUp size={15}/>}</button>
     </div>
     {bottomOpen && <div className="dock-content">
-      {bottomPanel === "problems" ? <Problems/> : bottomPanel === "terminal" ? <TerminalPane/> : <Output/>}
+      {bottomPanel === "problems" ? <Problems/> : bottomPanel === "terminal" ? project ? <TerminalPane/> : <div className="empty-dock"><TerminalSquare size={18}/><span>Open a project to start its terminal.</span></div> : <Output/>}
     </div>}
   </section>;
 }
 
 function Problems(): React.JSX.Element {
-  const { diagnostics, appendOutput } = useWorkbench();
+  const { project, diagnostics, appendOutput } = useWorkbench();
   const [filter, setFilter] = useState<"all" | "error" | "warning" | "info">("all");
   const [query, setQuery] = useState("");
-  if (!diagnostics.length) return <div className="empty-dock"><CheckCircle2 size={18}/><span>No problems detected in the active project.</span></div>;
+  if (!diagnostics.length) return <div className="empty-dock"><CheckCircle2 size={18}/><span>{project ? "No problems detected in the active project." : "Open a project to see diagnostics."}</span></div>;
   const normalized = query.trim().toLowerCase();
   const visible = diagnostics
     .filter((item) => (filter === "all" || item.severity === filter) && (!normalized || `${item.message} ${item.file ?? ""} ${item.code ?? ""}`.toLowerCase().includes(normalized)))

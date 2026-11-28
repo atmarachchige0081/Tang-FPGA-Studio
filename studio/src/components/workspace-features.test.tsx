@@ -37,7 +37,8 @@ describe("configurable project and navigation UI", () => {
     fireEvent.change(screen.getByRole("textbox", { name: /Project name/i }), { target: { value: "UART Terminal v1" } });
     expect(await screen.findByText("FPGA vendor")).toBeTruthy();
     expect(screen.getByText("Physical board")).toBeTruthy();
-    expect(screen.getByText("Portable paths follow this project automatically")).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "Constraint path" })).toBeTruthy();
+    expect(screen.queryByText("Portable paths follow this project automatically")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Create project" }));
     await waitFor(() => expect(useWorkbench.getState().projectWizardOpen).toBe(false));
     expect(useWorkbench.getState().projectPath).toBe("projects/UART Terminal v1");

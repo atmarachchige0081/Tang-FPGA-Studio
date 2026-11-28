@@ -58,7 +58,7 @@ export function OpenProjectDialog(): React.JSX.Element | null {
     finally { operation.stop(); lock.current = false; setBusy(false); }
   };
   if (!visible) return null;
-  return <div className="release-overlay" onKeyDown={(event) => { if (event.key === "Escape" && !busy) setVisible(false); }}>
+  return <div className="open-project-overlay" onKeyDown={(event) => { if (event.key === "Escape" && !busy) setVisible(false); }}>
     <section className="open-project-dialog" role="dialog" aria-modal="true" aria-labelledby="open-project-title">
       <header><h2 id="open-project-title">Open project</h2><button aria-label="Close open project" disabled={busy} onClick={() => setVisible(false)}><X size={18}/></button></header>
       <p>Select an existing Studio project, or a workspace containing several projects.</p>

@@ -37,9 +37,9 @@ export async function openWorkspaceLocation(file: string, line = 1, column = 1):
     for (const path of candidates) {
       try {
         if (!operation.current()) return;
-        const content = await bridge.readText(state.root, path);
+        const { content, readOnlyReason } = await bridge.previewText(state.root, path);
         if (!operation.current()) return;
-        state.openFile({ path, name: fileName(path), language: languageForPath(path), content, savedContent: content });
+        state.openFile({ path, name: fileName(path), language: readOnlyReason ? "plaintext" : languageForPath(path), content, savedContent: content, previewReason: readOnlyReason ?? undefined });
         state.navigateTo(path, line, column);
         return;
       } catch (error) {

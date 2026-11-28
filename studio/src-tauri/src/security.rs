@@ -3,7 +3,7 @@ use std::path::{Component, Path, PathBuf};
 const TEXT_EXTENSIONS: &[&str] = &[
     "v", "sv", "vh", "svh", "cst", "sdc", "json", "jsonc", "md", "txt", "toml", "yml", "yaml",
     "ps1", "psd1", "tcl", "gtkw", "py", "rs", "ts", "tsx", "js", "jsx", "css", "html", "htm", "sh",
-    "bat", "cmd",
+    "bat", "cmd", "log", "vcd",
 ];
 
 pub fn canonical_workspace(root: &str) -> Result<PathBuf, String> {
@@ -126,6 +126,7 @@ fn validate_relative(relative: &str) -> Result<(), String> {
 mod tests {
     #[cfg(windows)]
     use super::child_process_path;
+    use super::safe_file_path;
     use super::validate_relative;
     #[cfg(windows)]
     use std::path::Path;
@@ -144,6 +145,18 @@ mod tests {
         assert!(validate_relative(r"..\outside.sv").is_err());
         assert!(validate_relative(r"\server\share\outside.sv").is_err());
         assert!(validate_relative("C:outside.sv").is_err());
+    }
+
+    #[test]
+    fn generated_text_formats_are_readable_without_allowing_bitstreams() {
+        let root = std::env::temp_dir().join(format!("fpga-text-path-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&root).unwrap();
+        let root = std::fs::canonicalize(root).unwrap();
+        for name in ["timing.log", "timing.json", "waves.vcd"] {
+            assert!(safe_file_path(&root, name).is_ok(), "{name}");
+        }
+        assert!(safe_file_path(&root, "top.fs").is_err());
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[cfg(windows)]

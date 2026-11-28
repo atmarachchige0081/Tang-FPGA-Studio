@@ -5,7 +5,7 @@ import { ArrowRight, Box, Cable, CheckCircle2, CircuitBoard, Clock3, Code2, Cpu,
 import { bridge } from "../lib/bridge";
 import { confirmDiscardUnsaved } from "../lib/documents";
 import { needsJtagDriverRepair } from "../lib/hardware";
-import { RELEASE_NOTES_VERSION } from "../lib/release-notes";
+import { STUDIO_VERSION } from "../lib/version";
 import { busPaths, formatSignalValue, formatVcdTime, scalarPoints, visibleTransitions, type WaveWindow } from "../lib/waveform";
 import { useWorkbench } from "../store/workbench";
 import type { BuildHistoryEntry, NetlistGraph, SerialDevice, WaveformData } from "../types";
@@ -350,27 +350,44 @@ export function UartView(): React.JSX.Element {
 
 export function WelcomeView(): React.JSX.Element {
   const { setView, setActivity, openProjectWizard, project, projectPath, board, build, root, recentProjects, setWorkspace, setBuild, setBoard, appendOutput } = useWorkbench();
+  const [opening, setOpening] = useState<string | null>(null);
+  const [openError, setOpenError] = useState<string | null>(null);
   const switchProject = async (path: string) => {
+    if (opening) return;
     if (!await confirmDiscardUnsaved(useWorkbench.getState().tabs)) return;
+    setOpening(path);
+    setOpenError(null);
     try {
       const snapshot = await bridge.openProject(root, path);
+      const metadata = await Promise.allSettled([bridge.buildSummary(snapshot.root, snapshot.projectPath), bridge.activeBoard(snapshot.root, snapshot.projectPath)]);
       setWorkspace(snapshot.root, snapshot.project, snapshot.projectPath, snapshot.tree, snapshot.recentProjects);
-      const [summary, active] = await Promise.all([bridge.buildSummary(snapshot.root, snapshot.projectPath), bridge.activeBoard(snapshot.root, snapshot.projectPath)]);
-      setBuild(summary);
-      setBoard(active);
+      if (metadata[0].status === "fulfilled") setBuild(metadata[0].value);
+      if (metadata[1].status === "fulfilled") setBoard(metadata[1].value);
+      setView("editor");
     } catch (reason) {
-      appendOutput({ jobId: "project", phase: "open", stream: "stderr", message: reason instanceof Error ? reason.message : String(reason), timestamp: new Date().toISOString() });
-    }
+      const message = reason instanceof Error ? reason.message : String(reason);
+      setOpenError(message);
+      appendOutput({ jobId: "project", phase: "open", stream: "stderr", message, timestamp: new Date().toISOString() });
+    } finally { setOpening(null); }
   };
+  const openDialog = () => window.dispatchEvent(new Event("fpga-studio:open-project"));
+  const lastProject = recentProjects[0];
+  const projectName = (path: string) => path.replaceAll("\\", "/").split("/").at(-1) || path;
   const buildState = build?.status === "passed" ? "Build passed" : build?.status === "failed" ? "Build failed" : build?.status === "running" ? "Build running" : "Ready to build";
   return <section className="welcome-view">
-    <header className="welcome-header"><div><h1>FPGA Studio <span>{RELEASE_NOTES_VERSION}</span></h1><p>{root || "Loading workspace…"}</p></div><div className="welcome-actions"><button className="primary-button" onClick={openProjectWizard}><Plus size={15}/> New project</button><button className="secondary-button" onClick={() => window.dispatchEvent(new Event("fpga-studio:open-project"))}><FolderOpen size={15}/> Open project…</button></div></header>
+    <header className="welcome-header"><div><h1>FPGA Studio <span>{STUDIO_VERSION}</span></h1><p>{project ? root : "Choose how you want to begin."}</p></div>{project && <div className="welcome-actions"><button className="primary-button" onClick={openProjectWizard}><Plus size={15}/> New project</button><button className="secondary-button" onClick={openDialog}><FolderOpen size={15}/> Open project…</button></div>}</header>
+    {openError && <div className="welcome-open-error" role="alert">Could not open that project: {openError}</div>}
     <div className="welcome-workspace">
       <main className="welcome-main">
+        {!project ? <>
+          {lastProject && <section className="welcome-section welcome-continue"><div className="welcome-section-title"><h2>Pick up where you left off</h2></div><div className="welcome-start-content"><strong>{projectName(lastProject)}</strong><code title={lastProject}>{lastProject}</code><button className="primary-button" disabled={Boolean(opening)} onClick={() => void switchProject(lastProject)}><ArrowRight size={15}/> {opening === lastProject ? "Opening…" : "Continue project"}</button></div></section>}
+          <section className="welcome-section welcome-new"><div className="welcome-section-title"><h2>Start</h2></div><div className="welcome-start-actions"><button onClick={openProjectWizard}><Plus size={18}/><span><strong>New project</strong><small>Start with a board-ready example or a blank design.</small></span><ArrowRight size={15}/></button><button onClick={openDialog}><FolderOpen size={18}/><span><strong>Open project</strong><small>Choose an existing Studio project folder.</small></span><ArrowRight size={15}/></button></div></section>
+        </> : <>
         <section className="welcome-section project-summary"><div className="welcome-section-title"><h2>Current project</h2><span className={`build-state ${build?.status ?? "ready"}`}>{buildState}</span></div><div className="property-table"><div><span>Project</span><strong>{project || "No project loaded"}</strong></div><div><span>Folder</span><code>{projectPath}</code></div><div><span>Board</span><strong>{board?.name ?? "Loading…"}</strong></div><div><span>Device</span><code>{board?.device ?? "—"}</code></div><div><span>Clock</span><strong>{board?.clocks[0] ? `${board.clocks[0].frequencyHz / 1_000_000} MHz` : "—"}</strong></div></div><div className="welcome-project-actions"><button className="secondary-button" onClick={() => { setActivity("explorer"); setView("editor"); }}><Code2 size={15}/> Edit source</button><button className="secondary-button" onClick={() => setView("hardware")}><Cable size={15}/> Hardware</button><button className="secondary-button" onClick={() => setView("uart")}><TerminalSquare size={15}/> Serial terminal</button></div></section>
         <section className="welcome-section"><div className="welcome-section-title"><h2>Inspect</h2></div><div className="welcome-tool-links"><button onClick={() => setView("waveform")}><Waves size={16}/> Waveforms</button><button onClick={() => setView("netlist")}><Network size={16}/> Netlist</button><button onClick={() => setView("dashboard")}><Gauge size={16}/> Build reports</button></div></section>
+        </>}
       </main>
-      <aside className="welcome-side"><section className="welcome-section"><div className="welcome-section-title"><h2>Recent projects</h2></div>{recentProjects.length ? recentProjects.slice(0, 8).map((path) => <button className="start-link recent-project" key={path} onClick={() => void switchProject(path)} title={path}><FolderOpen size={13}/><span>{path.replaceAll("\\", "/").split("/").at(-1) || project}</span></button>) : <p className="welcome-empty">Opened projects appear here.</p>}</section></aside>
+      <aside className="welcome-side"><section className="welcome-section"><div className="welcome-section-title"><h2>Recent projects</h2></div>{recentProjects.length ? recentProjects.slice(0, 8).map((path) => <button className="start-link recent-project" key={path} disabled={Boolean(opening)} onClick={() => void switchProject(path)} title={path}><FolderOpen size={13}/><span>{projectName(path)}</span></button>) : <p className="welcome-empty">Your projects will appear here after you open one.</p>}</section></aside>
     </div>
     <footer className="welcome-tip"><span><kbd>Ctrl O</kbd> Open project · <kbd>Ctrl N</kbd> New project · <kbd>Ctrl K</kbd> Commands</span></footer>
   </section>;

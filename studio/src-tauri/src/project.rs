@@ -10,6 +10,7 @@ use chrono::Utc;
 use regex::{NoExpand, Regex, RegexBuilder};
 use std::fs;
 use std::fs::OpenOptions;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 
@@ -81,13 +82,24 @@ pub fn discover_workspace() -> Result<PathBuf, String> {
 
 pub fn snapshot() -> Result<WorkspaceSnapshot, String> {
     let root = discover_workspace()?;
-    let state = read_workspace_state(&root);
-    let active = if state.active_project.is_empty() {
-        "."
-    } else {
-        state.active_project.as_str()
-    };
-    snapshot_for(&root, active, state.recent_projects)
+    Ok(welcome_snapshot(&root, read_workspace_state(&root)))
+}
+
+fn welcome_snapshot(root: &Path, mut state: WorkspaceState) -> WorkspaceSnapshot {
+    if !state.active_project.is_empty() {
+        state
+            .recent_projects
+            .retain(|path| path != &state.active_project);
+        state.recent_projects.insert(0, state.active_project);
+    }
+    state.recent_projects.truncate(12);
+    WorkspaceSnapshot {
+        root: child_process_path(root).to_string_lossy().into_owned(),
+        project: String::new(),
+        project_path: ".".into(),
+        tree: Vec::new(),
+        recent_projects: state.recent_projects,
+    }
 }
 
 #[derive(Debug, serde::Serialize)]
@@ -266,9 +278,8 @@ pub fn create_project(
         return Err(format!("A project named '{project_name}' already exists"));
     }
     let base = validate_template_source(&root, &template.base)?;
+    fs::create_dir(&target).map_err(|error| format!("Cannot create project folder: {error}"))?;
     let result = (|| {
-        fs::create_dir(&target)
-            .map_err(|error| format!("Cannot create project folder: {error}"))?;
         copy_template_tree(&base, &target)?;
         if let Some(overlay) = &template.overlay {
             let overlay = validate_template_source(&root, overlay)?;
@@ -336,8 +347,13 @@ pub fn create_project(
         Ok::<(), String>(())
     })();
     if let Err(error) = result {
-        let _ = fs::remove_dir_all(&target);
-        return Err(format!("Project creation was rolled back: {error}"));
+        return Err(match fs::remove_dir_all(&target) {
+            Ok(()) => format!("Project creation was rolled back: {error}"),
+            Err(cleanup) => format!(
+                "Project creation failed: {error}. A partial folder remains at '{}': {cleanup}",
+                target.display()
+            ),
+        });
     }
     let mut state = read_workspace_state(&root);
     state.recent_projects.retain(|item| item != &project_path);
@@ -367,9 +383,8 @@ pub fn create_custom_project(
         return Err(format!("A project named '{project_name}' already exists"));
     }
     let base = validate_template_source(&root, "projects/_template")?;
+    fs::create_dir(&target).map_err(|error| format!("Cannot create project folder: {error}"))?;
     let result = (|| {
-        fs::create_dir(&target)
-            .map_err(|error| format!("Cannot create project folder: {error}"))?;
         copy_template_tree(&base, &target)?;
         configure_board(&root, &target, &request.board_id)?;
         customize_generated_project(&target, &profile, &request)?;
@@ -413,8 +428,13 @@ pub fn create_custom_project(
         Ok::<(), String>(())
     })();
     if let Err(error) = result {
-        let _ = fs::remove_dir_all(&target);
-        return Err(format!("Custom project creation was rolled back: {error}"));
+        return Err(match fs::remove_dir_all(&target) {
+            Ok(()) => format!("Custom project creation was rolled back: {error}"),
+            Err(cleanup) => format!(
+                "Custom project creation failed: {error}. A partial folder remains at '{}': {cleanup}",
+                target.display()
+            ),
+        });
     }
     open_project(&root.to_string_lossy(), &project_path)
 }
@@ -1056,6 +1076,58 @@ pub fn read_text(root: &str, relative: &str) -> Result<String, String> {
     fs::read_to_string(&file).map_err(|error| format!("Cannot read {}: {error}", file.display()))
 }
 
+#[derive(Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TextPreview {
+    pub content: String,
+    pub read_only_reason: Option<String>,
+}
+
+/// Keep large generated logs and VCDs inspectable without loading them into Monaco in full.
+pub fn preview_text(root: &str, relative: &str) -> Result<TextPreview, String> {
+    const EDITABLE_LIMIT: u64 = 4 * 1024 * 1024;
+    const PREVIEW_LIMIT: u64 = 2 * 1024 * 1024;
+    let root = canonical_workspace(root)?;
+    let file = editable_file_path(&root, relative)?;
+    recover_interrupted_save(&file)?;
+    let size = fs::metadata(&file)
+        .map_err(|error| format!("Cannot inspect file: {error}"))?
+        .len();
+    let bytes = if size > EDITABLE_LIMIT {
+        let mut bytes = Vec::with_capacity(PREVIEW_LIMIT as usize);
+        fs::File::open(&file)
+            .map_err(|error| format!("Cannot open {}: {error}", file.display()))?
+            .take(PREVIEW_LIMIT)
+            .read_to_end(&mut bytes)
+            .map_err(|error| format!("Cannot preview {}: {error}", file.display()))?;
+        bytes
+    } else {
+        fs::read(&file).map_err(|error| format!("Cannot read {}: {error}", file.display()))?
+    };
+    if bytes.contains(&0) {
+        return Err("This file contains binary data and cannot be opened as text.".into());
+    }
+    let valid_utf8 = std::str::from_utf8(&bytes).is_ok();
+    Ok(TextPreview {
+        content: String::from_utf8_lossy(&bytes).into_owned(),
+        read_only_reason: if size > EDITABLE_LIMIT {
+            Some("Showing the first 2 MiB of this large file. The preview is read-only.".into())
+        } else if !valid_utf8 {
+            Some("This file is not UTF-8. The text preview is read-only to protect its original bytes.".into())
+        } else if matches!(
+            file.extension()
+                .and_then(|value| value.to_str())
+                .map(str::to_ascii_lowercase)
+                .as_deref(),
+            Some("log" | "vcd")
+        ) {
+            Some("Log and waveform files open read-only.".into())
+        } else {
+            None
+        },
+    })
+}
+
 pub fn search_text(
     root: &str,
     project: &str,
@@ -1330,6 +1402,9 @@ fn write_text_unlocked(root: &Path, relative: &str, content: &str) -> Result<(),
         .extension()
         .and_then(|value| value.to_str())
         .unwrap_or("txt");
+    if suffix.eq_ignore_ascii_case("log") || suffix.eq_ignore_ascii_case("vcd") {
+        return Err("Log and waveform files are read-only in Studio.".into());
+    }
     let temporary = file.with_extension(format!("{suffix}.{}.tmp", uuid::Uuid::new_v4()));
     fs::write(&temporary, content).map_err(|error| format!("Cannot stage file: {error}"))?;
     if !file.exists() {
@@ -1365,12 +1440,64 @@ fn write_text_unlocked(root: &Path, relative: &str, content: &str) -> Result<(),
 mod tests {
     use super::{
         configure_board, copy_template_tree, create_custom_project, create_entry, create_project,
-        fpga_target, open_project, project_target, read_text, replace_text, save_backup_path,
-        search_text, validate_project_name, write_text,
+        fpga_target, open_project, preview_text, project_target, read_text, replace_text,
+        save_backup_path, search_text, validate_project_name, welcome_snapshot, write_text,
+        WorkspaceState,
     };
     use crate::models::CustomProjectRequest;
     use std::fs;
     use std::path::Path;
+
+    #[test]
+    fn startup_remembers_but_does_not_open_the_last_project() {
+        let root = std::env::temp_dir();
+        let snapshot = welcome_snapshot(
+            &root,
+            WorkspaceState {
+                active_project: "projects/last".into(),
+                recent_projects: vec!["projects/older".into(), "projects/last".into()],
+            },
+        );
+        assert!(snapshot.project.is_empty());
+        assert_eq!(snapshot.project_path, ".");
+        assert!(snapshot.tree.is_empty());
+        assert_eq!(
+            snapshot.recent_projects,
+            ["projects/last", "projects/older"]
+        );
+    }
+
+    #[test]
+    fn generated_logs_and_large_waveforms_open_as_safe_text_previews() {
+        let root = std::env::temp_dir().join(format!("fpga-preview-{}", uuid::Uuid::new_v4()));
+        fs::create_dir_all(&root).unwrap();
+        fs::write(root.join("fpga.ps1"), "# test").unwrap();
+        fs::write(root.join("build.log"), "Build passed\n").unwrap();
+        fs::write(root.join("timing.json"), "{\"passed\":true}\n").unwrap();
+        fs::write(root.join("waves.vcd"), "0".repeat(4 * 1024 * 1024 + 1)).unwrap();
+        let root_text = root.to_string_lossy();
+        assert_eq!(
+            preview_text(&root_text, "build.log").unwrap().content,
+            "Build passed\n"
+        );
+        assert!(preview_text(&root_text, "build.log")
+            .unwrap()
+            .read_only_reason
+            .is_some());
+        assert!(preview_text(&root_text, "timing.json")
+            .unwrap()
+            .read_only_reason
+            .is_none());
+        let waveform = preview_text(&root_text, "waves.vcd").unwrap();
+        assert_eq!(waveform.content.len(), 2 * 1024 * 1024);
+        assert!(waveform.read_only_reason.is_some());
+        assert!(write_text(&root_text, "build.log", "changed").is_err());
+        assert_eq!(
+            fs::read_to_string(root.join("build.log")).unwrap(),
+            "Build passed\n"
+        );
+        fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     fn recognizes_portable_and_legacy_projects_without_modifying_sources() {
@@ -1694,6 +1821,11 @@ mod tests {
             "tang_primer_20k"
         )
         .is_err());
+        assert_eq!(
+            fs::read_to_string(root.join("Learning Labs/My Demo Project/rtl/top.sv")).unwrap(),
+            "module top; endmodule\n",
+            "a failed duplicate request must not remove the existing project"
+        );
 
         fs::remove_dir_all(&root).expect("temporary workspace cleanup");
     }
@@ -1922,6 +2054,18 @@ mod tests {
         let matches = search_text(&root.to_string_lossy(), &reopened.project_path, "counter")
             .expect("indexed project search");
         assert!(matches.iter().any(|item| item.file.ends_with("rtl/top.sv")));
+        assert!(create_custom_project(
+            &root.to_string_lossy(),
+            "04_portable_lab",
+            "",
+            request.clone(),
+        )
+        .is_err());
+        assert_eq!(
+            fs::read_to_string(directory.join("fpga.project.json")).unwrap(),
+            manifest_text,
+            "a failed duplicate request must preserve the existing custom project"
+        );
 
         let mut invalid = request;
         invalid.target.device = "unsupported-device".into();
