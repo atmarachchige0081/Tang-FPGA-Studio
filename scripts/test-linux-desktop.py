@@ -323,7 +323,7 @@ def main():
                     actions = [{'type': 'keyDown', 'value': key} for key in values] + [{'type': 'keyUp', 'value': key} for key in reversed(values)]
                     request('POST', prefix + '/actions', {'actions': [{'type': 'key', 'id': 'workbench-keyboard', 'actions': actions}]})
                 def drag(selector, dx, dy):
-                    rect = js("const r=document.querySelector(arguments[0]).getBoundingClientRect(); return {x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)}", [selector])
+                    rect = js("return (() => { const r=document.querySelector(arguments[0]).getBoundingClientRect(); return {x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)}; })()", [selector])
                     request('POST', prefix + '/actions', {'actions':[{'type':'pointer','id':'panel-mouse','parameters':{'pointerType':'mouse'},'actions':[{'type':'pointerMove','duration':0,**rect},{'type':'pointerDown','button':0},{'type':'pointerMove','duration':300,'x':rect['x']+dx,'y':rect['y']+dy},{'type':'pointerUp','button':0}]}]})
                 # General product screenshots, before test commands or file edits.
                 screenshot('native-overview-dark.png')
@@ -385,9 +385,15 @@ def main():
                 # A shell edit has no Codex file-change notification. The closed assistant must not prevent refresh.
                 shell_type("printf '\\n// EXTERNAL_%s\\n' 'SYNC_OK' >> rtl/top.sv")
                 js("Array.from(document.querySelectorAll('.dock-tabs button')).find(b => b.textContent === 'Output').click()")
-                for _ in range(80):
+                disk_written = False
+                for _ in range(100):
+                    disk_written = 'EXTERNAL_SYNC_OK' in invoke('read_text_file', {'root': root, 'path': path})
+                    if disk_written: break
+                    time.sleep(.2)
+                assert disk_written, 'Terminal edit did not reach the project file'
+                for _ in range(100):
                     if js("return document.querySelector('.external-update-label')?.textContent === 'Updated from disk'"): break
-                    time.sleep(.1)
+                    time.sleep(.2)
                 assert js("return document.querySelector('.external-update-label')?.textContent === 'Updated from disk'"), 'External shell edit did not update the clean editor'
                 assert 'EXTERNAL_SYNC_OK' in invoke('read_text_file',{'root':root,'path':path})
                 js("document.querySelector('.monaco-editor textarea').focus()")
