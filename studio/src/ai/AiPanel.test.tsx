@@ -251,6 +251,7 @@ describe("native AI Assistant panel", () => {
     await screen.findByRole("button",{name:"Remove attachment top.sv"});
     await waitFor(() => expect((screen.getByRole("button", {name:"Send"}) as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByRole("button",{name:"Send"}));
+    await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
     await screen.findByRole("button",{name:"Retry"});
     expect(screen.getByRole("button",{name:"Remove attachment top.sv"})).toBeTruthy();
     fireEvent.click(screen.getByRole("button",{name:"Retry"}));

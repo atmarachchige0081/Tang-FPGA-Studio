@@ -42,6 +42,7 @@ import type {
 const isDesktop = (): boolean => typeof window !== "undefined" && Boolean(window.__TAURI_INTERNALS__);
 let demoAiConnected = false;
 let demoAiAuthenticated = false;
+let demoAiSession = 0;
 
 const demoSource = `module top (
   input  logic clk,
@@ -478,12 +479,14 @@ export const bridge = {
 
   async aiConnect(root: string, project: string): Promise<AiProviderStatus> {
     if (isDesktop()) return invoke<AiProviderStatus>("ai_connect", { root, project });
+    demoAiSession++;
     demoAiConnected = true;
     return { provider: "codex-app-server", available: true, connected: true, version: "browser-preview", projectRoot: project, message: "Preview provider connected." };
   },
 
   async aiDisconnect(): Promise<boolean> {
     if (isDesktop()) return invoke<boolean>("ai_disconnect");
+    demoAiSession++;
     demoAiConnected = false;
     return true;
   },
@@ -558,7 +561,9 @@ export const bridge = {
   async aiTurnStart(threadId: string, prompt: string, context: AiIdeContext, model?: string, effort?: string): Promise<Record<string, unknown>> {
     if (isDesktop()) return invoke<Record<string, unknown>>("ai_turn_start", { threadId, prompt, context, model, effort });
     const turnId = `preview-turn-${Date.now()}`;
+    const session = demoAiSession;
     window.setTimeout(() => {
+      if (!demoAiConnected || session !== demoAiSession) return;
       window.dispatchEvent(new CustomEvent<AiEvent>("fpga-ai-demo", { detail: { method: "item/agentMessage/delta", params: { threadId, turnId, itemId: "preview-message", delta: "Preview mode is ready. In the desktop app, Codex can inspect this FPGA project, propose reviewable patches, and run approved toolchain commands." }, timestamp: new Date().toISOString() } }));
       window.dispatchEvent(new CustomEvent<AiEvent>("fpga-ai-demo", { detail: { method: "turn/completed", params: { threadId, turn: { id: turnId, status: "completed" } }, timestamp: new Date().toISOString() } }));
     }, 80);

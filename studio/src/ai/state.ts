@@ -264,6 +264,8 @@ export function reduceAiEvent(state: AiConversationState, event: AiEvent): AiCon
   if (event.method === "turn/completed") {
     const turn = record(event.params.turn);
     const completedTurnId = string(turn.id);
+    // A late completion must not erase a failed send that the user can retry.
+    if (state.error && !state.running && !state.turnId) return state;
     if (state.turnId && completedTurnId && completedTurnId !== state.turnId) return state;
     const error = record(turn.error);
     const message = string(error.message);

@@ -61,6 +61,12 @@ describe("AI conversation protocol reducer", () => {
     const result = reduceAiEvent(running, event("turn/completed", { turn: { id: "old-turn", status: "completed" } }));
     expect(result).toBe(running);
   });
+
+  it("keeps a failed send available for retry when an old turn finishes", () => {
+    const failed = { ...initialAiConversation, error: "Provider temporarily unavailable" };
+    const result = reduceAiEvent(failed, event("turn/completed", { turn: { id: "old-turn", status: "completed" } }));
+    expect(result).toBe(failed);
+  });
 });
 
 it("replaces partial streamed text with the authoritative completed message", () => {
