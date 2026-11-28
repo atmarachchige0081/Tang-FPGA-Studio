@@ -442,10 +442,13 @@ def main():
                     if js("return !!document.querySelector('.change-review .line-insert')"): break
                     time.sleep(.1)
                 assert js("return !!document.querySelector('.change-review .line-insert')"), 'Native diff did not highlight inserted lines'
-                screenshot('native-file-diff-dark.png')
+                # WebKitWebDriver on Ubuntu 22.04 can hang indefinitely when
+                # snapshotting Monaco's two-editor diff. The rendered DOM is
+                # asserted above; capture this window through Xvfb instead.
+                subprocess.run(['scrot', '--overwrite', str(output / 'native-file-diff-dark.png')], check=True)
                 press('\ue009','\ue008','l')
                 time.sleep(.3)
-                screenshot('native-file-diff-light.png')
+                subprocess.run(['scrot', '--overwrite', str(output / 'native-file-diff-light.png')], check=True)
                 press('\ue009','\ue008','l')
                 disk_before_review = invoke('read_text_file',{'root':root,'path':path})
                 js("Array.from(document.querySelectorAll('.change-review footer button')).find(b => b.textContent.includes('Mark file reviewed')).click()")
