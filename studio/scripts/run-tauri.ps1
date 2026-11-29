@@ -50,7 +50,7 @@ try {
         if ($LASTEXITCODE -ne 0) {
             throw "Workspace resource staging failed with exit code $LASTEXITCODE."
         }
-        & $TauriExecutable $Mode --config 'src-tauri/tauri.windows.conf.json'
+        & $TauriExecutable $Mode --config 'src-tauri/tauri.package-windows.conf.json'
         exit $LASTEXITCODE
     }
     & $TauriExecutable $Mode
