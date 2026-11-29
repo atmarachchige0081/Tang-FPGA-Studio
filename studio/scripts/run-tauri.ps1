@@ -45,6 +45,14 @@ try {
         Write-Host "Desktop prerequisites are ready. Cargo: $CargoExecutable" -ForegroundColor Green
         exit 0
     }
+    if ($Mode -eq 'build') {
+        & node.exe 'scripts/stage-linux-workspace.mjs'
+        if ($LASTEXITCODE -ne 0) {
+            throw "Workspace resource staging failed with exit code $LASTEXITCODE."
+        }
+        & $TauriExecutable $Mode --config 'src-tauri/tauri.windows.conf.json'
+        exit $LASTEXITCODE
+    }
     & $TauriExecutable $Mode
     exit $LASTEXITCODE
 } finally {

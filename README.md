@@ -67,7 +67,8 @@ access vary by platform.
 
 1. **Install Studio.** On Windows, use the
    [guided one-file installer](https://github.com/atmarachchige0081/Tang-FPGA-Studio-Installer/releases/latest)
-   for the app and FPGA toolchain setup. On Ubuntu, choose the `.deb` or AppImage
+   for the app and prompted FPGA toolchain setup. The Windows `.exe` in the main
+   Studio release is app-only and does not download the toolchain. On Ubuntu, choose the `.deb` or AppImage
    from [Studio releases](https://github.com/atmarachchige0081/Tang-FPGA-Studio/releases/latest)
    and follow the [Linux setup guide](docs/LINUX.md).
 2. **Choose a board and an example.** Create a project in Studio, or open an
@@ -82,8 +83,8 @@ setup. The [IDE guide](ide/README.md) explains everyday commands and shortcuts.
 FPGA tools are installed separately from the native application packages; the
 Windows guided installer offers that setup for you. Check its release version,
 since the installer is published through a separate pipeline.
-See [what changed in 3.6](docs/RELEASE_3.6.0.md) for startup and file-preview
-details.
+See [the 3.6.1 hotfix](docs/RELEASE_3.6.1.md) for Windows first-run and installer
+details; [3.6.0 notes](docs/RELEASE_3.6.0.md) cover startup and file previews.
 
 ## Supported Tang boards
 

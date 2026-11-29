@@ -33,13 +33,26 @@ const PROJECT_AGENT_GUIDE: &str = include_str!("../../../projects/AGENTS.md");
 static FILE_WRITE_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
 
 /// Seed a writable per-user workspace from packaged resources. Never replace user files.
-#[cfg(target_os = "linux")]
 pub fn copy_bundled_workspace(source: &Path, destination: &Path) -> Result<(), String> {
+    if fs::symlink_metadata(destination).is_ok_and(|entry| entry.file_type().is_symlink()) {
+        return Err(format!(
+            "Workspace destination is a link: {}",
+            destination.display()
+        ));
+    }
     fs::create_dir_all(destination).map_err(|error| error.to_string())?;
     for entry in fs::read_dir(source).map_err(|error| error.to_string())? {
         let entry = entry.map_err(|error| error.to_string())?;
         let kind = entry.file_type().map_err(|error| error.to_string())?;
         let target = destination.join(entry.file_name());
+        if kind.is_symlink()
+            || fs::symlink_metadata(&target).is_ok_and(|item| item.file_type().is_symlink())
+        {
+            return Err(format!(
+                "Workspace copy refused a link: {}",
+                target.display()
+            ));
+        }
         if kind.is_dir() {
             copy_bundled_workspace(&entry.path(), &target)?;
         } else if kind.is_file() {
@@ -60,6 +73,42 @@ pub fn copy_bundled_workspace(source: &Path, destination: &Path) -> Result<(), S
         }
     }
     Ok(())
+}
+
+/// Select a prepared guided-install workspace or seed the native Windows package.
+/// The app never writes into its installation directory or replaces user files.
+#[cfg(windows)]
+pub fn prepare_windows_workspace(
+    resources: &Path,
+    documents: Option<&Path>,
+    user_data: &Path,
+) -> Result<PathBuf, String> {
+    let writable = user_data.join("workspace");
+    // Keep an existing native-install workspace authoritative if both installer
+    // variants happen to be present; a later guided install must not switch users
+    // away from projects they already created here.
+    if writable.join("fpga.ps1").is_file() {
+        return canonical_workspace(&writable.to_string_lossy());
+    }
+    if let Some(documents) = documents {
+        let guided = documents.join("Tang Primer FPGA Studio");
+        if guided.join("fpga.ps1").is_file() {
+            return canonical_workspace(&guided.to_string_lossy());
+        }
+    }
+    let bundled = [
+        resources.join("workspace"),
+        resources.join("workspace-template"),
+    ]
+    .into_iter()
+    .find(|candidate| candidate.join("fpga.ps1").is_file());
+    if let Some(source) = bundled {
+        copy_bundled_workspace(&source, &writable)?;
+    }
+    if writable.join("fpga.ps1").is_file() {
+        return canonical_workspace(&writable.to_string_lossy());
+    }
+    Err("The installed FPGA workspace is missing. Repair or reinstall Tang FPGA Studio; your project files will be preserved.".into())
 }
 
 pub fn discover_workspace() -> Result<PathBuf, String> {
@@ -2077,7 +2126,6 @@ mod tests {
         fs::remove_dir_all(root).unwrap();
     }
 
-    #[cfg(target_os = "linux")]
     #[test]
     fn packaged_workspace_is_writable_and_preserves_user_edits() {
         let root = std::env::temp_dir().join(format!("tang-bundle-{}", uuid::Uuid::new_v4()));
@@ -2094,6 +2142,30 @@ mod tests {
             "user edit"
         );
         assert!(super::canonical_workspace(&destination.to_string_lossy()).is_ok());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn native_windows_first_run_seeds_from_resources_without_a_repository() {
+        let root = std::env::temp_dir().join(format!("tang-first-run-{}", uuid::Uuid::new_v4()));
+        let source = root.join("package/workspace");
+        fs::create_dir_all(source.join("boards")).unwrap();
+        fs::write(source.join("fpga.ps1"), "runner").unwrap();
+        fs::write(source.join("boards/example.json"), "profile").unwrap();
+        let selected =
+            super::prepare_windows_workspace(&root.join("package"), None, &root.join("user"))
+                .unwrap();
+        assert!(selected.join("fpga.ps1").is_file());
+        fs::write(selected.join("boards/example.json"), "my board").unwrap();
+        let again =
+            super::prepare_windows_workspace(&root.join("package"), None, &root.join("user"))
+                .unwrap();
+        assert_eq!(again, selected);
+        assert_eq!(
+            fs::read_to_string(again.join("boards/example.json")).unwrap(),
+            "my board"
+        );
         fs::remove_dir_all(root).unwrap();
     }
 }

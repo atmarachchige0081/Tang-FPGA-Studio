@@ -2,10 +2,13 @@
 
 ## Supported deployment
 
-The published end-user distribution is the native one-file Windows installer.
-It installs the Tauri/Rust application under Program Files and prepares a
-writable, version-matched workspace under Documents. A complete repository
-checkout remains supported for contributors.
+For Windows beginners, the published end-user distribution is the guided
+one-file installer in the companion installer repository. It installs the
+Tauri/Rust application under Program Files, prepares a writable workspace
+under Documents, and offers the verified FPGA toolchain download. The main
+Studio repository's NSIS package is app-only: it includes a starter workspace
+but does not install FPGA tools. A complete repository checkout remains
+supported for contributors.
 
 Ubuntu 22.04/24.04/26.04 x86_64 packages are available as `.deb` and AppImage.
 See the [Linux guide](LINUX.md) and [validation scope](LINUX_VALIDATION.md).
@@ -66,8 +69,9 @@ captures.
 
 ## Automatic one-file installer release
 
-Studio 3 releases use the NSIS `.exe` bundle as the maintained one-file
-beginner installation path. WiX/MSI is not part of the supported release gate;
+Studio 3 releases use the guided Inno Setup `.exe` from the installer repository
+as the maintained beginner installation path. The main repository's NSIS `.exe`
+is independently validated as an app-only package. WiX/MSI is not part of the supported release gate;
 adding it would require a separate clean-runner packaging and upgrade test.
 
 The installer repository owns the Windows packaging workflow. On an upstream

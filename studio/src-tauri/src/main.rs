@@ -59,6 +59,13 @@ fn main() {
         std::env::set_var("FPGA_STUDIO_WORKSPACE", workspace);
     }
     if arguments.iter().any(|argument| argument == "--smoke-test") {
+        #[cfg(windows)]
+        if std::env::var_os("FPGA_STUDIO_WORKSPACE").is_none() {
+            if let Err(error) = fpga_studio_lib::prepare_windows_smoke_workspace() {
+                record_failure(&format!("Installed workspace check failed: {error}"));
+                std::process::exit(1);
+            }
+        }
         match fpga_studio_lib::smoke_test() {
             Ok(()) => std::process::exit(0),
             Err(error) => {

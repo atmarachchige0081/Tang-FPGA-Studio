@@ -54,6 +54,8 @@ jobs:
           mkdir release-assets
           name=$(basename -- "${installers[0]}")
           name=${name// /.}
+          [[ "$name" == *-setup.exe ]]
+          name=${name/-setup.exe/-AppOnly-setup.exe}
           cp -- "${installers[0]}" "release-assets/$name"
           cd release-assets
           sha256sum -- *.exe > SHA256SUMS-Windows.txt

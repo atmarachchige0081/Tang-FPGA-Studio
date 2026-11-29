@@ -18,7 +18,7 @@ $result = [ordered]@{
     revision = (& git -C $repository rev-parse HEAD)
     installer = $installer.Name
     sha256 = (Get-FileHash $installer.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-    workspace = 'repository checkout supplied explicitly; external one-file workspace provisioning is a separate gate'
+    workspace = 'first-run resource provisioning without a repository checkout'
     guiAcceptance = 'not exercised'
     hardwareAcceptance = 'not exercised'
 }
@@ -28,8 +28,23 @@ try {
     if ($process.ExitCode -ne 0) { throw "Installer exited $($process.ExitCode)." }
     $application = Join-Path $destination 'fpga-studio.exe'
     if (-not (Test-Path -LiteralPath $application -PathType Leaf)) { throw 'Installed executable was not found.' }
-    $process = Start-Process -FilePath $application -ArgumentList @('--smoke-test', '--workspace', ('"{0}"' -f $repository)) -PassThru -Wait
-    if ($process.ExitCode -ne 0) { throw "Installed native smoke test exited $($process.ExitCode)." }
+    $bundledWorkspace = Join-Path $destination 'workspace\fpga.ps1'
+    if (-not (Test-Path -LiteralPath $bundledWorkspace -PathType Leaf)) { throw 'Installed Windows package has no bundled FPGA workspace.' }
+    $previousLocalData = $env:LOCALAPPDATA
+    $previousWorkspace = $env:FPGA_STUDIO_WORKSPACE
+    try {
+        $env:LOCALAPPDATA = Join-Path $destination 'clean-profile'
+        Remove-Item Env:FPGA_STUDIO_WORKSPACE -ErrorAction SilentlyContinue
+        New-Item -ItemType Directory -Path $env:LOCALAPPDATA -Force | Out-Null
+        $process = Start-Process -FilePath $application -ArgumentList '--smoke-test' -WorkingDirectory $destination -PassThru -Wait
+        if ($process.ExitCode -ne 0) { throw "Installed native first-run smoke test exited $($process.ExitCode)." }
+        $seeded = Join-Path $env:LOCALAPPDATA 'dev.fpgastudio.desktop\workspace\fpga.ps1'
+        if (-not (Test-Path -LiteralPath $seeded -PathType Leaf)) { throw 'First launch did not create a writable per-user workspace.' }
+    } finally {
+        $env:LOCALAPPDATA = $previousLocalData
+        if ($null -eq $previousWorkspace) { Remove-Item Env:FPGA_STUDIO_WORKSPACE -ErrorAction SilentlyContinue }
+        else { $env:FPGA_STUDIO_WORKSPACE = $previousWorkspace }
+    }
     $result.installedSmoke = 'passed'
     $uninstaller = Join-Path $destination 'uninstall.exe'
     if (-not (Test-Path -LiteralPath $uninstaller -PathType Leaf)) { throw 'Installed uninstaller was not found.' }

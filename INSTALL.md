@@ -100,6 +100,13 @@ not change the machine-wide execution policy for this project.
 
 ## Step 2 — Install the one-file Windows application
 
+Use the **guided installer** named `TangPrimerFPGAStudio-Setup-X.Y.Z.exe` from
+the installer repository. The similarly named `.exe` under the main Studio
+repository's Windows assets is an **app-only** package: it includes a starter
+workspace, but does not prompt to download OSS CAD Suite or Zadig. If you
+already installed that package, you can use the manual toolchain setup in
+Step 6, or install the matching guided package over it.
+
 1. Open the [latest installer release](https://github.com/atmarachchige0081/Tang-FPGA-Studio-Installer/releases/latest).
 2. Download `TangPrimerFPGAStudio-Setup-X.Y.Z.exe`.
 3. Double-click it and keep **Install or verify the pinned FPGA toolchain** and

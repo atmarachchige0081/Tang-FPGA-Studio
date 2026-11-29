@@ -2,6 +2,13 @@
 
 All notable user-facing changes are recorded here.
 
+## 3.6.1 — 2026-11-29
+
+- Fixed the Windows app-only installer: it now carries a verified starter workspace and creates a writable per-user copy on first launch, so it no longer requires a repository checkout or an environment variable.
+- Kept existing workspace files intact when starting again or updating the app. Package validation now installs and launches against an isolated Windows profile without pointing at source files.
+- Fixed the separate guided installer's repeat-install behavior so the OSS CAD Suite and Zadig download task is offered and selected again by default. It still verifies pinned downloads and never changes the JTAG driver without user action.
+- Clarified that the native app-only installer does not install FPGA tools; beginners should use the guided one-file installer.
+
 ## 3.6.0 — 2026-11-28
 
 - Added a separate native splash window with startup progress, tool checks and a recovery path. Its theme and stylesheet load before the first painted frame.

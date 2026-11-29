@@ -881,6 +881,20 @@ pub fn run() -> Result<(), String> {
             }
         })
         .setup(|app| {
+            #[cfg(windows)]
+            if !tauri::is_dev() && std::env::var_os("FPGA_STUDIO_WORKSPACE").is_none() {
+                use tauri::Manager;
+                let resources = app.path().resource_dir()?;
+                let documents = app.path().document_dir().ok();
+                let user_data = app.path().app_local_data_dir()?;
+                let writable = project::prepare_windows_workspace(
+                    &resources,
+                    documents.as_deref(),
+                    &user_data,
+                )
+                .map_err(std::io::Error::other)?;
+                std::env::set_var("FPGA_STUDIO_WORKSPACE", writable);
+            }
             #[cfg(target_os = "linux")]
             if std::env::var_os("FPGA_STUDIO_WORKSPACE").is_none() {
                 use tauri::Manager;
@@ -895,8 +909,6 @@ pub fn run() -> Result<(), String> {
                     std::env::set_var("FPGA_STUDIO_WORKSPACE", writable);
                 }
             }
-            #[cfg(not(target_os = "linux"))]
-            let _ = app;
             Ok(())
         })
         .manage(JobRegistry::default())
@@ -1015,6 +1027,23 @@ pub fn smoke_test() -> Result<(), String> {
     }
     let _git = git::status(&snapshot.root, &snapshot.project_path)?;
     let _hdl = hdl::index(&snapshot.root, &snapshot.project_path)?;
+    Ok(())
+}
+
+/// Exercise the same native Windows resource bootstrap without a GUI or a
+/// developer checkout. Package validation runs this from an isolated profile.
+#[cfg(windows)]
+pub fn prepare_windows_smoke_workspace() -> Result<(), String> {
+    let executable = std::env::current_exe().map_err(|error| error.to_string())?;
+    let resources = executable
+        .parent()
+        .ok_or("Installed application path is invalid")?;
+    let local_data = std::env::var_os("LOCALAPPDATA")
+        .map(std::path::PathBuf::from)
+        .ok_or("Windows LOCALAPPDATA is unavailable")?
+        .join("dev.fpgastudio.desktop");
+    let writable = project::prepare_windows_workspace(resources, None, &local_data)?;
+    std::env::set_var("FPGA_STUDIO_WORKSPACE", writable);
     Ok(())
 }
 
