@@ -130,12 +130,12 @@ function approvalFromEvent(state: AiConversationState, event: AiEvent): AiApprov
       requestId: event.requestId,
       method: event.method,
       itemId,
-      title: params.networkApprovalContext ? "Network access requested" : "Command approval required",
+      title: params.agentCommand === true ? "Run project command?" : params.networkApprovalContext ? "Network access requested" : "Command approval required",
       reason: string(params.reason),
       command,
       cwd: string(params.cwd),
       changes: [],
-      risk: commandIsHighRisk(command) || Boolean(params.networkApprovalContext) ? "high" : "medium",
+      risk: params.highRisk === true || commandIsHighRisk(command) || Boolean(params.networkApprovalContext) ? "high" : "medium",
       proposedExecpolicyAmendment: Array.isArray(params.proposedExecpolicyAmendment)
         ? params.proposedExecpolicyAmendment.filter((item): item is string => typeof item === "string")
         : undefined,

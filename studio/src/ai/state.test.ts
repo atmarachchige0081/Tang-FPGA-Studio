@@ -27,6 +27,14 @@ describe("AI conversation protocol reducer", () => {
     expect(state.approvals[1]).toMatchObject({ requestId: 5, risk: "high" });
   });
 
+  it("makes Claude native commands visibly high risk and approval-gated", () => {
+    const state = reduceAiEvent(initialAiConversation, event("item/commandExecution/requestApproval", {
+      itemId: "claude-command", command: "python -m pytest", agentCommand: true, highRisk: true,
+      reason: "Runs with your OS user permissions and is not sandboxed.",
+    }, "cmd-approval"));
+    expect(state.approvals[0]).toMatchObject({ requestId: "cmd-approval", title: "Run project command?", risk: "high" });
+  });
+
   it("captures bounded structured agent questions", () => {
     const state = reduceAiEvent(initialAiConversation, event("item/tool/requestUserInput", {
       questions: [{ id: "board", header: "Board", question: "Which target?", options: [{ label: "Primer 20K", description: "Dock board" }] }],

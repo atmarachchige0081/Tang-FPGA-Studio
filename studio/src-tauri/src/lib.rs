@@ -891,7 +891,7 @@ async fn claude_call(
             let project = string("project")?;
             blocking("Claude connection", move || {
                 registry
-                    .connect(&root, &project)
+                    .connect(&app, &root, &project)
                     .and_then(|v| serde_json::to_value(v).map_err(|e| e.to_string()))
             })
             .await
@@ -928,6 +928,9 @@ async fn claude_call(
         }
         "turn_interrupt" => {
             registry.interrupt(&string("threadId")?, &string("turnId")?, jobs.inner())
+        }
+        "turn_steer" => {
+            registry.steer_turn(&string("threadId")?, &string("turnId")?, &string("prompt")?)
         }
         "inline" => {
             let project = string("project")?;

@@ -511,7 +511,6 @@ export function AiPanel(): React.JSX.Element {
     const text = (override ?? prompt).trim() || (selectedAttachments.length ? "Please review the attached files." : "");
     if (!text || busy || operationLock.current || draft.loading) return;
     if (conversation.running) {
-      if (provider === "claude") { setError("Wait for Claude to finish this reply before sending a follow-up."); return; }
       if (selectedAttachments.length) { setError("Wait for the current reply to finish before sending attachments."); return; }
       await steer(text); return;
     }
@@ -741,14 +740,14 @@ export function AiPanel(): React.JSX.Element {
           {!!draft.attachments.length && <AttachmentList attachments={draft.attachments} onRemove={draft.remove} disabled={busy || stopping || draft.loading}/>}
           {draft.loading && <p className="ai-attachment-status" role="status">Reading attachments…</p>}
           {draft.error && <p className="ai-attachment-status" role="alert">{draft.error}</p>}
-          <textarea aria-label="Ask AI about this project" value={prompt} disabled={stopping || (provider === "claude" && conversation.running)} onPaste={(event) => {
+          <textarea aria-label="Ask AI about this project" value={prompt} disabled={stopping} onPaste={(event) => {
             const files = Array.from(event.clipboardData.files);
             if (!files.length) return;
             event.preventDefault();
             if (busy || stopping || conversation.running) { setError("Wait for the current reply to finish before attaching files."); return; }
             void draft.add(files);
           }} onChange={(event) => setPrompt(event.target.value.slice(0, 100_000))} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendPrompt(); } }} placeholder={conversation.running ? "Send a correction or follow-up…" : "Ask about this project…"}/>
-          <div><button type="button" title="Attach images or text files" aria-label="Attach files" disabled={busy || stopping || draft.loading || conversation.running} onClick={() => fileInput.current?.click()}><Paperclip size={15}/></button><span>{workbench.activePath ? `${workbench.activePath}${workbench.editorSelection ? " · selection" : ""}` : "Project context"}</span>{conversation.running && provider === "codex" && <button className="ai-send" disabled={!prompt.trim() || busy || stopping} onClick={() => void sendPrompt()}><Send size={14}/> Send follow-up</button>}{conversation.running ? <button className="ai-stop" disabled={stopping} onClick={() => void stop()}>{stopping ? <LoaderCircle className="spin" size={14}/> : <CircleStop size={14}/>} {stopping ? "Stopping…" : "Stop"}</button> : <button className="ai-send" disabled={(!prompt.trim() && !draft.attachments.length) || busy || draft.loading} onClick={() => void sendPrompt()}><Send size={14}/> Send</button>}</div>
+          <div><button type="button" title="Attach images or text files" aria-label="Attach files" disabled={busy || stopping || draft.loading || conversation.running} onClick={() => fileInput.current?.click()}><Paperclip size={15}/></button><span>{workbench.activePath ? `${workbench.activePath}${workbench.editorSelection ? " · selection" : ""}` : "Project context"}</span>{conversation.running && <button className="ai-send" disabled={!prompt.trim() || busy || stopping} onClick={() => void sendPrompt()}><Send size={14}/> Send follow-up</button>}{conversation.running ? <button className="ai-stop" disabled={stopping} onClick={() => void stop()}>{stopping ? <LoaderCircle className="spin" size={14}/> : <CircleStop size={14}/>} {stopping ? "Stopping…" : "Stop"}</button> : <button className="ai-send" disabled={(!prompt.trim() && !draft.attachments.length) || busy || draft.loading} onClick={() => void sendPrompt()}><Send size={14}/> Send</button>}</div>
         </div>
         <footer className="ai-footer"><ShieldCheck size={12}/><span>Project: {workbench.project}</span><button title="Sign out" disabled={busy || conversation.running} onClick={() => void logout()}><LogOut size={12}/></button></footer>
       </>}

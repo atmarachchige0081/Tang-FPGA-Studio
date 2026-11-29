@@ -144,6 +144,25 @@ describe("native AI Assistant panel", () => {
     expect(start).toHaveBeenCalledTimes(1);
   });
 
+  it("lets Claude steer the running coding turn too", async () => {
+    const start = vi.spyOn(bridge, "aiTurnStart").mockResolvedValue({ turn: { id: "claude-turn" } });
+    const steer = vi.spyOn(bridge, "aiTurnSteer").mockResolvedValue({ turnId: "claude-turn" });
+    render(<AiPanel/>);
+    fireEvent.change(screen.getByRole("combobox", { name: "AI provider" }), { target: { value: "claude" } });
+    fireEvent.click(await screen.findByRole("button", { name: /Connect agent/i }));
+    const key = await screen.findByLabelText("Anthropic API key");
+    fireEvent.change(key, { target: { value: "sk-ant-preview-key-for-tests" } });
+    fireEvent.click(screen.getByRole("button", { name: "Connect key" }));
+    const input = await screen.findByRole("textbox", { name: "Ask AI about this project" });
+    fireEvent.change(input, { target: { value: "Fix the testbench" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await screen.findByRole("button", { name: "Stop" });
+    fireEvent.change(input, { target: { value: "Also run simulation" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send follow-up" }));
+    await waitFor(() => expect(steer).toHaveBeenCalledWith(expect.any(String), "claude-turn", "Also run simulation"));
+    expect(start).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps approval actions available with collapsed details and after a failed response", async () => {
     vi.spyOn(bridge, "aiRespondApproval").mockRejectedValue(new Error("Save the modified file first"));
     render(<AiPanel/>);

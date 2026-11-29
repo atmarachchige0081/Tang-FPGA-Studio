@@ -19,15 +19,29 @@ Anthropic bills API usage to the key owner. Claude.ai Free/Pro/Max subscription
 sign-in is not offered in this third-party app.
 
 Claude can stream answers, read and search project files, use selected IDE
-context and attachments, propose targeted or whole-file edits for diff review, request native
-FPGA workflows with approval, and provide inline suggestions. **Upload** and
-**Flash** always need explicit user approval. The project boundary rejects
-paths outside the project, symlinks that escape it, common credential folders,
-and edits to generated or binary files. Claude does not receive a general-purpose shell; use the
-Studio terminal yourself for commands outside its project tools. Conversation
-history is currently held for the running Studio session, not persisted after
-exit. Stop interrupts a turn, although an in-flight network read can take a
-moment to unwind. Choose Codex for its separate local account/history workflow.
+context and attachments, propose targeted or whole-file edits for diff review,
+request native FPGA workflows, run individually approved project commands, and
+provide inline suggestions. Both agents accept follow-up corrections while a
+turn is running. **Upload** and **Flash** always need explicit user approval
+through Studio's native workflow. The project boundary rejects file paths
+outside the project, symlinks that escape it, common credential folders, and
+edits to generated or binary files.
+
+Claude's command tool launches a named executable directly in the project
+folder, without shell interpolation. Studio resolves it on `PATH` and shows
+the exact executable path in the approval prompt. Every command requires **Allow once**;
+there is no permanent command approval. Commands run with your OS user
+permissions and are **not OS-sandboxed**, so review the executable and every
+argument before allowing them. Even allowed programs can have side effects.
+The command tool disallows shell programs,
+Git writes, and direct hardware programming; use Studio's native build,
+simulation, and hardware actions for those tasks. Stop cancels the agent's
+command or FPGA job. An in-flight network read can take a moment to unwind.
+
+Claude conversation history survives app restarts in Studio's per-user local
+app-data `claude-history` folder, scoped by project. The API key is not stored
+there; older image bytes are omitted from saved history. Codex continues to own
+its separate credential and conversation store.
 
 ## Codex prerequisite and sign-in
 
@@ -78,7 +92,7 @@ Use the paperclip beside the message box to choose images or text/source files.
 You can also paste an image or file from the clipboard into the message box.
 Review the thumbnails and filenames, remove unwanted items with **X**, then send.
 Selection and paste read the chosen files locally; content is sent to the
-configured Codex provider only when you send the message.
+selected AI provider only when you send the message.
 
 - PNG, JPEG, GIF and WebP: up to 2 MB per image.
 - UTF-8 text/source files (including RTL, constraints, logs and Markdown): up to
@@ -93,11 +107,11 @@ attachments. Switching projects clears unsent attachments and ignores late file
 reads from the old project. Wait for the current reply to finish before attaching
 files; text follow-ups remain available during a running turn.
 
-Images use Codex image input rather than a filename in a text prompt. Text files
+Images use the selected provider's image input rather than a filename in a text prompt. Text files
 are labelled as user-selected, untrusted content. Neither grants additional tool
 access or changes the existing approval policy. Image understanding depends on
 the selected model and account. Sent content may be retained in Codex history;
-image previews are restored when history provides an inline image, without
+Codex image previews are restored when history provides an inline image, without
 fetching remote image URLs or reading historical local paths automatically.
 
 ## Integration coverage

@@ -597,7 +597,7 @@ export const bridge = {
   },
 
   async aiTurnSteer(threadId: string, turnId: string, prompt: string): Promise<Record<string, unknown>> {
-    if (activeAiProvider === "claude" && isDesktop()) throw new Error("Wait for Claude to finish this reply before sending a follow-up.");
+    if (activeAiProvider === "claude" && isDesktop()) return claudeCall<Record<string, unknown>>("turn_steer", { threadId, turnId, prompt });
     if (isDesktop()) return invoke<Record<string, unknown>>("ai_turn_steer", { threadId, turnId, prompt });
     return { turnId };
   },
