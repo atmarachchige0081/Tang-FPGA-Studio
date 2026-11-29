@@ -6,6 +6,7 @@ import {
   RefreshCw, RotateCcw, Send, Settings2, ShieldCheck, TerminalSquare, UserRound, X,
 } from "lucide-react";
 import { bridge } from "../lib/bridge";
+import type { AiProviderChoice } from "../lib/bridge";
 import { openWorkspaceLocation } from "../lib/navigation";
 import { useWorkbench } from "../store/workbench";
 import type { AiAccountStatus, AiAttachment, AiApprovalDecision, AiEvent, AiLoginResult, AiModel, AiProviderStatus } from "../types";
@@ -18,7 +19,7 @@ import {
   type AiActivityItem, type AiApprovalRequest, type AiConversationState, type AiQuestionRequest,
 } from "./state";
 import {
-  readActiveThread, readAiSettings, writeActiveThread, writeAiSettings, readAgentConnection, writeAgentConnection,
+  readActiveThread, readAiSettings, writeActiveThread, writeAiSettings, readAgentConnection, writeAgentConnection, readAiProvider, writeAiProvider,
   type AiSettings,
 } from "./persistence";
 
@@ -65,6 +66,7 @@ function accountLabel(account: AiAccountStatus | null): string {
   if (!account?.account) return "Not signed in";
   if (account.account.type === "chatgpt") return account.account.email ?? `ChatGPT ${account.account.planType ?? "account"}`;
   if (account.account.type === "apiKey") return "OpenAI API key";
+  if (account.account.type === "anthropicApiKey") return "Anthropic API key";
   return account.account.type;
 }
 
@@ -148,8 +150,9 @@ function ApprovalCard({
 }
 
 function SignIn({
-  onChatGpt, onDeviceCode, onApiKey, onCancelLogin, busy, login,
+  onChatGpt, onDeviceCode, onApiKey, onCancelLogin, busy, login, provider,
 }: {
+  provider: AiProviderChoice;
   onChatGpt: () => void;
   onDeviceCode: () => void;
   onApiKey: (key: string) => void;
@@ -161,17 +164,17 @@ function SignIn({
   const [key, setKey] = useState("");
   const copyCode = () => login?.userCode && void navigator.clipboard?.writeText(login.userCode);
   return <div className="ai-signin">
-    <Bot size={28}/><h3>Sign in to Codex</h3>
-    <p>Sign in with ChatGPT, or use an OpenAI API key.</p>
-    <button className="primary-button" disabled={busy} onClick={onChatGpt}>{busy ? <LoaderCircle className="spin" size={15}/> : <UserRound size={15}/>} Sign in with ChatGPT</button>
-    <button className="secondary-button" disabled={busy} onClick={onDeviceCode}><KeyRound size={15}/> Use device code</button>
+    <Bot size={28}/><h3>{provider === "claude" ? "Connect Claude" : "Sign in to Codex"}</h3>
+    <p>{provider === "claude" ? "Use an Anthropic API key from your own Console account. Claude.ai subscription sign-in is not supported here." : "Sign in with ChatGPT, or use an OpenAI API key."}</p>
+    {provider === "codex" && <button className="primary-button" disabled={busy} onClick={onChatGpt}>{busy ? <LoaderCircle className="spin" size={15}/> : <UserRound size={15}/>} Sign in with ChatGPT</button>}
+    {provider === "codex" && <button className="secondary-button" disabled={busy} onClick={onDeviceCode}><KeyRound size={15}/> Use device code</button>}
     {login?.userCode && <div className="ai-device-code"><span>Enter this code on the secure OpenAI page</span><button onClick={copyCode}><code>{login.userCode}</code><Copy size={13}/></button></div>}
     {login?.loginId && <button className="ai-text-button" disabled={busy} onClick={onCancelLogin}>Cancel sign-in</button>}
-    <button className="ai-text-button" onClick={() => setShowKey((value) => !value)}>Use an API key instead</button>
-    {showKey && <form onSubmit={(event) => { event.preventDefault(); const submitted = key; setKey(""); onApiKey(submitted); }}>
-      <input type="password" autoComplete="off" spellCheck={false} aria-label="OpenAI API key" value={key} onChange={(event) => setKey(event.target.value)} placeholder="sk-…"/>
+    {provider === "codex" && <button className="ai-text-button" onClick={() => setShowKey((value) => !value)}>Use an API key instead</button>}
+    {(provider === "claude" || showKey) && <form onSubmit={(event) => { event.preventDefault(); const submitted = key; setKey(""); onApiKey(submitted); }}>
+      <input type="password" autoComplete="off" spellCheck={false} aria-label={provider === "claude" ? "Anthropic API key" : "OpenAI API key"} value={key} onChange={(event) => setKey(event.target.value)} placeholder={provider === "claude" ? "sk-ant-…" : "sk-…"}/>
       <button className="secondary-button" disabled={busy || key.trim().length < 20}>Connect key</button>
-      <small>Credentials are managed by Codex on this computer.</small>
+      <small>{provider === "claude" ? "The key stays in Studio memory and is cleared on disconnect or exit." : "Credentials are managed by Codex on this computer."}</small>
     </form>}
     <div className="ai-auth-boundary"><ShieldCheck size={14}/><span>API keys use separate API billing.</span></div>
   </div>;
@@ -197,12 +200,14 @@ function QuestionCard({ request, busy, onSubmit }: {
 
 export function AiPanel(): React.JSX.Element {
   const workbench = useWorkbench();
+  const [provider, setProvider] = useState<AiProviderChoice>(readAiProvider);
+  bridge.aiSelectProvider(provider);
   const [status, setStatus] = useState<AiProviderStatus | null>(null);
   const [account, setAccount] = useState<AiAccountStatus | null>(null);
   const [models, setModels] = useState<AiModel[]>([]);
   const [modelError, setModelError] = useState<string | null>(null);
-  const [conversation, setConversation] = useState<AiConversationState>(() => (readAgentConnection() ? liveConversations.get(`${workbench.root}/${workbench.projectPath}`) : undefined) ?? initialAiConversation);
-  const [threadId, setThreadId] = useState<string | null>(() => readActiveThread(`${workbench.root}/${workbench.projectPath}`));
+  const [conversation, setConversation] = useState<AiConversationState>(() => (readAgentConnection() ? liveConversations.get(`${readAiProvider()}:${workbench.root}/${workbench.projectPath}`) : undefined) ?? initialAiConversation);
+  const [threadId, setThreadId] = useState<string | null>(() => readActiveThread(`${workbench.root}/${workbench.projectPath}`, undefined, readAiProvider()));
   const [threads, setThreads] = useState<ThreadSummary[]>([]);
   const [prompt, setPrompt] = useState("");
   const draft = useAttachments(`${workbench.root}/${workbench.projectPath}`);
@@ -213,12 +218,12 @@ export function AiPanel(): React.JSX.Element {
   const [login, setLogin] = useState<AiLoginResult | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [settings, setSettings] = useState<AiSettings>(() => readAiSettings());
+  const [settings, setSettings] = useState<AiSettings>(() => readAiSettings(undefined, readAiProvider()));
   const [resolving, setResolving] = useState<Array<string | number>>([]);
   const settingsRef = useRef(settings);
   const resolutionLock = useRef(new Set<string | number>());
   const autoApprovalAttempts = useRef(new Set<string>());
-  const previousProject = useRef(`${workbench.root}/${workbench.projectPath}`);
+  const previousProject = useRef(`${readAiProvider()}:${workbench.root}/${workbench.projectPath}`);
   const connectionIntent = useRef(readAgentConnection());
   const generation = useRef(0);
   const operationLock = useRef(false);
@@ -231,17 +236,17 @@ export function AiPanel(): React.JSX.Element {
 
   useEffect(() => {
     conversationRef.current = conversation;
-    const key = `${workbench.root}/${workbench.projectPath}`;
+    const key = `${provider}:${workbench.root}/${workbench.projectPath}`;
     if (previousProject.current !== key) return;
     liveConversations.set(key, conversation);
     if (liveConversations.size > 8) liveConversations.delete(liveConversations.keys().next().value!);
-  }, [conversation, workbench.root, workbench.projectPath]);
+  }, [conversation, workbench.root, workbench.projectPath, provider]);
   useEffect(() => () => { if (stopWatchdog.current !== null) window.clearTimeout(stopWatchdog.current); }, []);
 
   const setAndPersistSettings = (next: AiSettings) => {
     settingsRef.current = next;
     setSettings(next);
-    writeAiSettings(next);
+    writeAiSettings(next, undefined, provider);
   };
 
   const restorePendingRequests = useCallback(async () => {
@@ -318,7 +323,7 @@ export function AiPanel(): React.JSX.Element {
       }
       if (event.method === "error" && event.params.willRetry === true) {
         const message = valueString(record(event.params.error).message) ?? valueString(event.params.message) ?? "Temporary provider error";
-        workbench.appendOutput({ jobId: "ai", phase: "retry", stream: "stderr", message: `Codex is retrying: ${message}`, timestamp: event.timestamp });
+        workbench.appendOutput({ jobId: "ai", phase: "retry", stream: "stderr", message: `The agent is retrying: ${message}`, timestamp: event.timestamp });
       }
       if (event.method === "provider/diagnostic") {
         const message = valueString(event.params.message);
@@ -331,14 +336,14 @@ export function AiPanel(): React.JSX.Element {
   useEffect(() => { conversationEnd.current?.scrollIntoView({ block: "end" }); }, [conversation.messages, conversation.activities, conversation.approvals, conversation.questions]);
 
   useEffect(() => {
-    const key = `${workbench.root}/${workbench.projectPath}`;
+    const key = `${provider}:${workbench.root}/${workbench.projectPath}`;
     if (previousProject.current === key) return;
     previousProject.current = key;
     generation.current += 1;
     operationLock.current = false;
     setBusy(false);
     setStatus(null);
-    setThreadId(readActiveThread(key));
+    setThreadId(readActiveThread(`${workbench.root}/${workbench.projectPath}`, undefined, provider));
     activeThreadRef.current = null;
     setConversation(initialAiConversation);
     setPrompt("");
@@ -348,7 +353,7 @@ export function AiPanel(): React.JSX.Element {
     // connect() replaces the project process; it does not log out of Codex.
     if (connectionIntent.current) void connect();
     else void bridge.aiDisconnect().then(() => bridge.aiProviderStatus()).then(setStatus).catch((caught) => setError(String(caught)));
-  }, [workbench.root, workbench.projectPath]);
+  }, [workbench.root, workbench.projectPath, provider]);
 
   const resolveApproval = useCallback(async (approval: AiApprovalRequest, decision: AiApprovalDecision) => {
     if (resolutionLock.current.has(approval.requestId)) return;
@@ -417,7 +422,7 @@ export function AiPanel(): React.JSX.Element {
       setAccount(nextAccount);
       await refreshThreads();
       await refreshModels();
-      const saved = readActiveThread(`${workbench.root}/${workbench.projectPath}`);
+      const saved = readActiveThread(`${workbench.root}/${workbench.projectPath}`, undefined, provider);
       if (saved && !conversationRef.current.running && (nextAccount.account || !nextAccount.requiresOpenaiAuth)) {
         try {
           const response = await bridge.aiThreadResume(saved);
@@ -426,14 +431,14 @@ export function AiPanel(): React.JSX.Element {
           setThreadId(activeThreadRef.current);
           const history = await bridge.aiThreadRead(saved);
           if (epoch === generation.current) setConversation(conversationWithHistory(messagesFromThread(history)));
-        } catch { if (epoch === generation.current) { writeActiveThread(`${workbench.root}/${workbench.projectPath}`, null); setThreadId(null); } }
+        } catch { if (epoch === generation.current) { writeActiveThread(`${workbench.root}/${workbench.projectPath}`, null, undefined, provider); setThreadId(null); } }
       }
       if (epoch === generation.current) await restorePendingRequests();
     } catch (caught) {
       if (epoch === generation.current) {
         const message = caught instanceof Error ? caught.message : String(caught);
         setError(message);
-        setStatus({ provider: "codex-app-server", available: true, connected: false, message });
+        setStatus({ provider: provider === "claude" ? "claude-api" : "codex-app-server", available: true, connected: false, message });
       }
     }
     finally { if (epoch === generation.current) setBusy(false); }
@@ -478,7 +483,7 @@ export function AiPanel(): React.JSX.Element {
     setThreadId(null);
     activeThreadRef.current = null;
     setConversation(initialAiConversation);
-    writeActiveThread(`${workbench.root}/${workbench.projectPath}`, null);
+    writeActiveThread(`${workbench.root}/${workbench.projectPath}`, null, undefined, provider);
     setHistoryOpen(false);
   };
 
@@ -494,7 +499,7 @@ export function AiPanel(): React.JSX.Element {
       if (epoch !== generation.current) return;
       activeThreadRef.current = id;
       setThreadId(id);
-      writeActiveThread(`${workbench.root}/${workbench.projectPath}`, id);
+      writeActiveThread(`${workbench.root}/${workbench.projectPath}`, id, undefined, provider);
       setConversation(conversationWithHistory(messagesFromThread(history)));
       setHistoryOpen(false);
     } catch (caught) { if (epoch === generation.current) setError(caught instanceof Error ? caught.message : String(caught)); }
@@ -506,6 +511,7 @@ export function AiPanel(): React.JSX.Element {
     const text = (override ?? prompt).trim() || (selectedAttachments.length ? "Please review the attached files." : "");
     if (!text || busy || operationLock.current || draft.loading) return;
     if (conversation.running) {
+      if (provider === "claude") { setError("Wait for Claude to finish this reply before sending a follow-up."); return; }
       if (selectedAttachments.length) { setError("Wait for the current reply to finish before sending attachments."); return; }
       await steer(text); return;
     }
@@ -519,11 +525,11 @@ export function AiPanel(): React.JSX.Element {
       if (!activeThread) {
         const response = await bridge.aiThreadStart(models.find((entry) => entry.model === settings.model)?.model);
         activeThread = responseThreadId(response);
-        if (!activeThread) throw new Error("Codex did not return a conversation identifier.");
+        if (!activeThread) throw new Error("The agent did not return a conversation identifier.");
         if (epoch !== generation.current) return;
         activeThreadRef.current = activeThread;
         setThreadId(activeThread);
-        writeActiveThread(`${workbench.root}/${workbench.projectPath}`, activeThread);
+        writeActiveThread(`${workbench.root}/${workbench.projectPath}`, activeThread, undefined, provider);
       }
       const output = settings.includeToolOutput ? workbench.output.slice(-80).map((event) => `[${event.phase}/${event.stream}] ${event.message}`).join("\n").slice(-12_000) : undefined;
       const diagnostics = settings.includeDiagnostics ? workbench.diagnostics.slice(0, 100).map(formatDiagnostic) : [];
@@ -622,6 +628,31 @@ export function AiPanel(): React.JSX.Element {
     finally { setBusy(false); setSettingsOpen(false); }
   };
 
+  const switchProvider = async (next: AiProviderChoice) => {
+    if (next === provider || busy || conversation.running) return;
+    const epoch = ++generation.current;
+    setBusy(true); setError(null);
+    try {
+      await bridge.aiDisconnect();
+      bridge.aiSelectProvider(next);
+      previousProject.current = `${next}:${workbench.root}/${workbench.projectPath}`;
+      writeAiProvider(next);
+      writeAgentConnection(false);
+      connectionIntent.current = false;
+      setProvider(next);
+      setStatus(await bridge.aiProviderStatus());
+      setAccount(null); setModels([]); setModelError(null); setThreads([]);
+      setThreadId(readActiveThread(`${workbench.root}/${workbench.projectPath}`, undefined, next));
+      activeThreadRef.current = null;
+      setConversation(initialAiConversation);
+      const nextSettings = readAiSettings(undefined, next);
+      settingsRef.current = nextSettings;
+      setSettings(nextSettings);
+      setHistoryOpen(false); setSettingsOpen(false); setLogin(null);
+    } catch (caught) { if (epoch === generation.current) setError(String(caught)); }
+    finally { if (epoch === generation.current) setBusy(false); }
+  };
+
   const logout = async () => {
     setBusy(true); setError(null);
     try {
@@ -655,7 +686,8 @@ export function AiPanel(): React.JSX.Element {
   }, [conversation.timeline, conversation.messages, conversation.activities]);
 
   return <aside className="ai-panel" aria-label="AI Assistant"><PanelResizeHandle panel="assistant"/>
-    <header className="ai-panel-header"><div><Bot size={17}/><strong>AI Assistant</strong><span>{status?.connected ? accountLabel(account) : "Local provider"}</span></div><nav>
+    <header className="ai-panel-header"><div><Bot size={17}/><strong>AI Assistant</strong><span>{status?.connected ? accountLabel(account) : provider === "claude" ? "Anthropic API" : "Local provider"}</span></div><nav>
+      <select aria-label="AI provider" title="Choose AI agent" value={provider} disabled={busy || conversation.running} onChange={(event) => void switchProvider(event.target.value as AiProviderChoice)}><option value="codex">Codex</option><option value="claude">Claude</option></select>
       <button aria-label="New AI conversation" title="New conversation" disabled={busy || conversation.running} onClick={newConversation}><MessageSquarePlus size={15}/></button>
       <button aria-label="AI conversation history" title="Conversation history" onClick={() => setHistoryOpen((value) => !value)}><History size={15}/></button>
       <button aria-label="AI settings" title="AI settings" onClick={() => setSettingsOpen((value) => !value)}><Settings2 size={15}/></button>
@@ -665,20 +697,20 @@ export function AiPanel(): React.JSX.Element {
     {historyOpen && <section className="ai-popover ai-history"><header><strong>Project conversations</strong><button onClick={() => void refreshThreads()}><RefreshCw size={13}/></button></header>{threads.map((thread) => <button className={thread.id === threadId ? "active" : ""} key={thread.id} disabled={busy || conversation.running} onClick={() => void openThread(thread.id)}><strong>{thread.name}</strong><span>{thread.preview || "Open conversation"}</span></button>)}{!threads.length && <p>No saved conversations for this project.</p>}</section>}
 
     {settingsOpen && <section className="ai-popover ai-settings"><header><strong>Agent settings</strong><button onClick={() => setSettingsOpen(false)}><X size={13}/></button></header>
-      <small>Choose the model and thinking level below.</small>
+      <small>{provider === "claude" ? "Choose an available Claude model below." : "Choose the model and thinking level below."}</small>
       <label className="ai-check"><input type="checkbox" checked={settings.includeDiagnostics} onChange={(event) => setAndPersistSettings({ ...settings, includeDiagnostics: event.target.checked })}/><span>Include current diagnostics</span></label>
       <label className="ai-check"><input type="checkbox" checked={settings.includeToolOutput} onChange={(event) => setAndPersistSettings({ ...settings, includeToolOutput: event.target.checked })}/><span>Include recent tool output</span></label>
       <label className="ai-check"><input type="checkbox" checked={settings.alwaysAllowFileEdits} onChange={(event) => setAndPersistSettings({ ...settings, alwaysAllowFileEdits: event.target.checked })}/><span>Allow file edits without asking</span></label>
-      <small>Commands and hardware programming still ask for approval.</small>
-      <button className="secondary-button" disabled={busy || conversation.running} onClick={() => void disconnect()}>Disconnect local provider</button>
+      <small>File changes and FPGA workflows ask for approval. Hardware programming always requires confirmation.</small>
+      <button className="secondary-button" disabled={busy || conversation.running} onClick={() => void disconnect()}>Disconnect agent</button>
     </section>}
 
     {error && error !== conversation.error && <div className="ai-error" role="alert"><AlertTriangle size={15}/><span>{error}</span><button onClick={() => setError(null)}><X size={12}/></button></div>}
 
-    {!status ? <div className="ai-loading"><LoaderCircle className="spin" size={20}/> Checking Codex…</div>
+    {!status ? <div className="ai-loading"><LoaderCircle className="spin" size={20}/> Checking {provider === "claude" ? "Claude" : "Codex"}…</div>
       : !status.available ? <div className="ai-unavailable"><AlertTriangle size={25}/><h3>Codex CLI required</h3><p>{status.message}</p><code>npm install -g @openai/codex</code><button className="secondary-button" onClick={() => void bridge.aiProviderStatus().then(setStatus)}>Check again</button></div>
-      : !status.connected ? <div className="ai-connect"><Bot size={28}/><h3>Project assistant</h3><p>Use your Codex account in <strong>{workbench.project}</strong>.</p><button className="primary-button" disabled={busy} onClick={() => void connect()}>{busy ? <LoaderCircle className="spin" size={15}/> : <Play size={15}/>} Connect agent</button><small>{status.version}</small></div>
-      : !signedIn ? <SignIn busy={busy} login={login} onChatGpt={() => void loginChatGpt(false)} onDeviceCode={() => void loginChatGpt(true)} onApiKey={(key) => void loginApiKey(key)} onCancelLogin={() => void cancelLogin()}/>
+      : !status.connected ? <div className="ai-connect"><Bot size={28}/><h3>Project assistant</h3><p>Use {provider === "claude" ? "your Anthropic API key" : "your Codex account"} in <strong>{workbench.project}</strong>.</p><button className="primary-button" disabled={busy} onClick={() => void connect()}>{busy ? <LoaderCircle className="spin" size={15}/> : <Play size={15}/>} Connect agent</button><small>{status.version}</small></div>
+      : !signedIn ? <SignIn provider={provider} busy={busy} login={login} onChatGpt={() => void loginChatGpt(false)} onDeviceCode={() => void loginChatGpt(true)} onApiKey={(key) => void loginApiKey(key)} onCancelLogin={() => void cancelLogin()}/>
       : <>
         <div className="ai-model-bar">
           <label>Model<select aria-label="AI model" value={models.some((entry) => entry.model === settings.model) ? settings.model : ""} disabled={conversation.running || !models.length} onChange={(event) => setAndPersistSettings({ ...settings, model: event.target.value, effort: "" })}>
@@ -695,7 +727,7 @@ export function AiPanel(): React.JSX.Element {
         <div className="ai-conversation">
           {!conversation.messages.length && <div className="ai-empty"><Code2 size={25}/><h3>Ask about your project</h3><p>Review code, diagnose a build error, or check timing.</p><div>{["Explain the active module", "Find and fix synthesis errors", "Review timing and suggest improvements"].map((value) => <button key={value} onClick={() => setPrompt(value)}>{value}</button>)}</div></div>}
           {timeline.map((row) => row.type === "message"
-            ? <article className={`ai-message ${row.message.role}`} key={row.id}><header>{row.message.role === "user" ? <UserRound size={13}/> : <Bot size={13}/>}<strong>{row.message.role === "user" ? "You" : "Codex"}</strong>{row.message.streaming && <LoaderCircle className="spin" size={11}/>}</header><MarkdownMessage text={row.message.text} onOpenFile={(path, line, column) => void openWorkspaceLocation(path, line, column)}/>{!!row.message.attachments?.length && <AttachmentList attachments={row.message.attachments}/>}</article>
+            ? <article className={`ai-message ${row.message.role}`} key={row.id}><header>{row.message.role === "user" ? <UserRound size={13}/> : <Bot size={13}/>}<strong>{row.message.role === "user" ? "You" : provider === "claude" ? "Claude" : "Codex"}</strong>{row.message.streaming && <LoaderCircle className="spin" size={11}/>}</header><MarkdownMessage text={row.message.text} onOpenFile={(path, line, column) => void openWorkspaceLocation(path, line, column)}/>{!!row.message.attachments?.length && <AttachmentList attachments={row.message.attachments}/>}</article>
             : <ActivityGroup activities={row.activities} key={row.id}/>)}
           {conversation.error && <div className="ai-retry"><AlertTriangle size={14}/><span>{conversation.error ?? error}</span><button onClick={retry}><RotateCcw size={12}/> Retry</button></div>}
           <div ref={conversationEnd}/>
@@ -709,14 +741,14 @@ export function AiPanel(): React.JSX.Element {
           {!!draft.attachments.length && <AttachmentList attachments={draft.attachments} onRemove={draft.remove} disabled={busy || stopping || draft.loading}/>}
           {draft.loading && <p className="ai-attachment-status" role="status">Reading attachments…</p>}
           {draft.error && <p className="ai-attachment-status" role="alert">{draft.error}</p>}
-          <textarea aria-label="Ask AI about this project" value={prompt} disabled={stopping} onPaste={(event) => {
+          <textarea aria-label="Ask AI about this project" value={prompt} disabled={stopping || (provider === "claude" && conversation.running)} onPaste={(event) => {
             const files = Array.from(event.clipboardData.files);
             if (!files.length) return;
             event.preventDefault();
             if (busy || stopping || conversation.running) { setError("Wait for the current reply to finish before attaching files."); return; }
             void draft.add(files);
           }} onChange={(event) => setPrompt(event.target.value.slice(0, 100_000))} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendPrompt(); } }} placeholder={conversation.running ? "Send a correction or follow-up…" : "Ask about this project…"}/>
-          <div><button type="button" title="Attach images or text files" aria-label="Attach files" disabled={busy || stopping || draft.loading || conversation.running} onClick={() => fileInput.current?.click()}><Paperclip size={15}/></button><span>{workbench.activePath ? `${workbench.activePath}${workbench.editorSelection ? " · selection" : ""}` : "Project context"}</span>{conversation.running && <button className="ai-send" disabled={!prompt.trim() || busy || stopping} onClick={() => void sendPrompt()}><Send size={14}/> Send follow-up</button>}{conversation.running ? <button className="ai-stop" disabled={stopping} onClick={() => void stop()}>{stopping ? <LoaderCircle className="spin" size={14}/> : <CircleStop size={14}/>} {stopping ? "Stopping…" : "Stop"}</button> : <button className="ai-send" disabled={(!prompt.trim() && !draft.attachments.length) || busy || draft.loading} onClick={() => void sendPrompt()}><Send size={14}/> Send</button>}</div>
+          <div><button type="button" title="Attach images or text files" aria-label="Attach files" disabled={busy || stopping || draft.loading || conversation.running} onClick={() => fileInput.current?.click()}><Paperclip size={15}/></button><span>{workbench.activePath ? `${workbench.activePath}${workbench.editorSelection ? " · selection" : ""}` : "Project context"}</span>{conversation.running && provider === "codex" && <button className="ai-send" disabled={!prompt.trim() || busy || stopping} onClick={() => void sendPrompt()}><Send size={14}/> Send follow-up</button>}{conversation.running ? <button className="ai-stop" disabled={stopping} onClick={() => void stop()}>{stopping ? <LoaderCircle className="spin" size={14}/> : <CircleStop size={14}/>} {stopping ? "Stopping…" : "Stop"}</button> : <button className="ai-send" disabled={(!prompt.trim() && !draft.attachments.length) || busy || draft.loading} onClick={() => void sendPrompt()}><Send size={14}/> Send</button>}</div>
         </div>
         <footer className="ai-footer"><ShieldCheck size={12}/><span>Project: {workbench.project}</span><button title="Sign out" disabled={busy || conversation.running} onClick={() => void logout()}><LogOut size={12}/></button></footer>
       </>}

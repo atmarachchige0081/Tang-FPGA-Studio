@@ -30,6 +30,16 @@ describe("AI noncredential persistence", () => {
     expect(readActiveThread("projects/one", storage)).toBeNull();
   });
 
+  it("isolates Claude settings and conversations from Codex", () => {
+    const storage = memory();
+    writeAiSettings({ ...defaultAiSettings, model: "claude-sonnet-5-5" }, storage, "claude");
+    writeActiveThread("projects/one", "claude-thread", storage, "claude");
+    expect(readAiSettings(storage).model).toBe("");
+    expect(readAiSettings(storage, "claude").model).toBe("claude-sonnet-5-5");
+    expect(readActiveThread("projects/one", storage)).toBeNull();
+    expect(readActiveThread("projects/one", storage, "claude")).toBe("claude-thread");
+  });
+
   it("fails safely when storage is unavailable", () => {
     const blocked = { getItem: () => { throw new Error("blocked"); } };
     expect(readAiSettings(blocked)).toEqual(defaultAiSettings);

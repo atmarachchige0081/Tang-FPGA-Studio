@@ -16,9 +16,9 @@ export const defaultAiSettings: AiSettings = {
   includeToolOutput: true,
 };
 
-export function readAiSettings(storage?: Pick<Storage, "getItem">): AiSettings {
+export function readAiSettings(storage?: Pick<Storage, "getItem">, provider: "codex" | "claude" = "codex"): AiSettings {
   try {
-    const value = JSON.parse((storage ?? localStorage).getItem(settingsKey) ?? "{}");
+    const value = JSON.parse((storage ?? localStorage).getItem(provider === "claude" ? `${settingsKey}.claude` : settingsKey) ?? "{}");
     return {
       model: typeof value.model === "string" && /^[A-Za-z0-9._-]{0,100}$/.test(value.model) ? value.model : "",
       effort: typeof value.effort === "string" && ["", "none", "minimal", "low", "medium", "high", "xhigh", "max"].includes(value.effort) ? value.effort : "",
@@ -31,9 +31,9 @@ export function readAiSettings(storage?: Pick<Storage, "getItem">): AiSettings {
   }
 }
 
-export function writeAiSettings(settings: AiSettings, storage?: Pick<Storage, "setItem">): void {
+export function writeAiSettings(settings: AiSettings, storage?: Pick<Storage, "setItem">, provider: "codex" | "claude" = "codex"): void {
   try {
-    (storage ?? localStorage).setItem(settingsKey, JSON.stringify(settings));
+    (storage ?? localStorage).setItem(provider === "claude" ? `${settingsKey}.claude` : settingsKey, JSON.stringify(settings));
   } catch {
     // The settings remain active for this session when storage is unavailable.
   }
@@ -59,27 +59,35 @@ function legacyWindowsThreadKey(projectPath: string): string | null {
   return `fpga-studio.ai.thread.${(hash >>> 0).toString(16)}`;
 }
 
-export function readActiveThread(projectPath: string, storage?: Pick<Storage, "getItem">): string | null {
+export function readActiveThread(projectPath: string, storage?: Pick<Storage, "getItem">, provider: "codex" | "claude" = "codex"): string | null {
   try {
     const target = storage ?? localStorage;
-    const legacy = legacyWindowsThreadKey(projectPath);
-    const value = target.getItem(threadKey(projectPath)) ?? (legacy ? target.getItem(legacy) : null);
+    const legacy = provider === "codex" ? legacyWindowsThreadKey(projectPath) : null;
+    const value = target.getItem(provider === "claude" ? `${threadKey(projectPath)}.claude` : threadKey(projectPath)) ?? (legacy ? target.getItem(legacy) : null);
     return value && /^[A-Za-z0-9_-]{1,128}$/.test(value) ? value : null;
   } catch {
     return null;
   }
 }
 
-export function writeActiveThread(projectPath: string, threadId: string | null, storage?: Pick<Storage, "setItem" | "removeItem">): void {
+export function writeActiveThread(projectPath: string, threadId: string | null, storage?: Pick<Storage, "setItem" | "removeItem">, provider: "codex" | "claude" = "codex"): void {
   try {
     const target = storage ?? localStorage;
-    if (threadId) target.setItem(threadKey(projectPath), threadId);
-    else target.removeItem(threadKey(projectPath));
-    const legacy = legacyWindowsThreadKey(projectPath);
+    const key = provider === "claude" ? `${threadKey(projectPath)}.claude` : threadKey(projectPath);
+    if (threadId) target.setItem(key, threadId);
+    else target.removeItem(key);
+    const legacy = provider === "codex" ? legacyWindowsThreadKey(projectPath) : null;
     if (legacy) target.removeItem(legacy);
   } catch {
     // App Server retains history even if the active UI selection cannot be stored.
   }
+}
+
+export function readAiProvider(): "codex" | "claude" {
+  try { return localStorage.getItem("fpga-studio.ai.provider") === "claude" ? "claude" : "codex"; } catch { return "codex"; }
+}
+export function writeAiProvider(provider: "codex" | "claude"): void {
+  try { localStorage.setItem("fpga-studio.ai.provider", provider); } catch { /* Session-only. */ }
 }
 
 // Connection intent only; account credentials stay in the Codex credential store.

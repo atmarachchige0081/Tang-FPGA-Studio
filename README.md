@@ -53,10 +53,11 @@ the board. Explore synthesized logic, timing and resource use as your design gro
 it for use after power-off. JTAG checks, a UART terminal and an on-chip analyzer
 help connect the code on screen to the circuit on your desk.
 
-**Get help when you need it.** An optional AI assistant can explain code and help
-make changes using project context. Review saved edits in a native before/after
-view, respond to approvals and steer the conversation as you work. The editor
-and FPGA tools also work without an AI account.
+**Get help when you need it.** The optional AI assistant offers Codex or Claude
+with your own provider credentials. It can explain code and help make changes
+using project context; review edits and FPGA workflow requests before allowing
+them. [Provider setup and privacy details](docs/AI_ASSISTANT.md). The editor and
+FPGA tools also work without an AI account.
 
 ![Tang FPGA Studio 3.6 welcome screen in light mode](docs/images/studio-main-light.png)
 

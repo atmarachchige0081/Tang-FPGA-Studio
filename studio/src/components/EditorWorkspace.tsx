@@ -36,7 +36,7 @@ const inlineService = new InlineSuggestionService(async (prefix, suffix) => {
   try {
     await bridge.aiConnect(state.root, state.projectPath);
     const account = await bridge.aiAccount();
-    if (!account.account && account.requiresOpenaiAuth !== false) throw new Error("Sign in to Codex in the assistant to use AI suggestions.");
+    if (!account.account && account.requiresOpenaiAuth !== false) throw new Error(`Connect ${bridge.aiSelectedProvider() === "claude" ? "Claude" : "Codex"} in the assistant to use AI suggestions.`);
     const text = await bridge.aiInlineCompletion(state.projectPath, state.activePath, prefix, suffix);
     inlineStatus(text ? "Tab to accept · Esc to dismiss" : "No suggestion");
     return text;

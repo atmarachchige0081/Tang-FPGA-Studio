@@ -1,12 +1,35 @@
 # Native AI coding agent
 
-Tang FPGA Studio includes an optional project-scoped AI Assistant powered by the
-official Codex App Server. It is an agent rather than a chat-only widget: Codex
+Tang FPGA Studio includes an optional project-scoped AI Assistant. Choose
+**Codex** or **Claude** in the provider selector at the top of the panel. The
+Codex integration uses the official Codex App Server. It is an agent rather than a chat-only widget: Codex
 can inspect the active project, search RTL and constraints, explain diagnostics,
 prepare reviewable patches, run approved commands, inspect the results, and
 continue within the same conversation.
 
-## Prerequisite and sign-in
+## Claude with your own API key
+
+Select **Claude** in AI Assistant, connect the active project, and enter an
+Anthropic API key from [Claude Console](https://console.anthropic.com/). Studio
+checks the key against Anthropic's model catalog, then keeps it in process memory
+only. It is cleared on disconnect, sign-out, or app exit and is never committed,
+written to a project, or sent to Studio's servers. Your prompts, selected IDE
+context, attachments, and files Claude reads are sent directly to Anthropic.
+Anthropic bills API usage to the key owner. Claude.ai Free/Pro/Max subscription
+sign-in is not offered in this third-party app.
+
+Claude can stream answers, read and search project files, use selected IDE
+context and attachments, propose targeted or whole-file edits for diff review, request native
+FPGA workflows with approval, and provide inline suggestions. **Upload** and
+**Flash** always need explicit user approval. The project boundary rejects
+paths outside the project, symlinks that escape it, common credential folders,
+and edits to generated or binary files. Claude does not receive a general-purpose shell; use the
+Studio terminal yourself for commands outside its project tools. Conversation
+history is currently held for the running Studio session, not persisted after
+exit. Stop interrupts a turn, although an in-flight network read can take a
+moment to unwind. Choose Codex for its separate local account/history workflow.
+
+## Codex prerequisite and sign-in
 
 The desktop application discovers `codex` on `PATH` and the official Codex
 binary shipped by current OpenAI VS Code extensions. If neither is available,

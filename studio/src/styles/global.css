@@ -3,7 +3,7 @@
   color-scheme: dark;
   --bg: #0b1017;
   --surface: #111821;
-  --surface-2: #151d27;
+  --surface-2: #1b2531;
   --surface-raised: #1a232e;
   --surface-hover: #202b37;
   --editor-bg: #0d131b;
@@ -1271,12 +1271,14 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline-width:
 .ai-panel button { border: 1px solid transparent; border-radius: var(--radius-control); background: transparent; color: inherit; cursor: pointer; }
 .ai-panel button:hover:not(:disabled) { background: var(--surface-hover); }
 .ai-panel-header { height: 45px; flex: 0 0 45px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 8px 0 12px; border-bottom: 1px solid var(--line); background: var(--surface); }
-.ai-panel-header > div { min-width: 0; display: grid; grid-template-columns: 18px minmax(0, auto); align-items: center; column-gap: 7px; }
+.ai-panel-header > div { min-width: 0; flex: 1 1 auto; overflow: hidden; display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: center; column-gap: 7px; }
 .ai-panel-header > div svg { grid-row: 1 / 3; color: var(--accent-strong); }
-.ai-panel-header strong { font-size: 12px; letter-spacing: .02em; }
+.ai-panel-header strong { overflow: hidden; font-size: 12px; letter-spacing: .02em; text-overflow: ellipsis; white-space: nowrap; }
 .ai-panel-header span { max-width: 190px; overflow: hidden; color: var(--text-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-.ai-panel-header nav { display: flex; }
-.ai-panel-header nav button { width: 29px; height: 29px; display: grid; place-items: center; padding: 0; color: var(--text-muted); }
+.ai-panel-header nav { display: flex; flex: 0 0 auto; }
+.ai-panel-header nav select { width: 70px; min-width: 0; height: 28px; margin-right: 3px; padding: 0 4px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--editor-bg); color: var(--text); font: inherit; font-size: 11px; }
+.ai-panel-header nav select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ai-panel-header nav button { width: 26px; height: 29px; display: grid; place-items: center; padding: 0; color: var(--text-muted); }
 .ai-popover { position: absolute; z-index: 20; inset: 45px 7px auto 7px; max-height: min(520px, calc(100% - 54px)); padding: 7px; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface-raised); box-shadow: var(--shadow); overflow: auto; }
 .ai-model-bar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .68fr) 26px; align-items: end; gap: 6px; padding: 7px 9px; border-bottom: 1px solid var(--line); background: var(--surface); }
 .ai-model-bar label { min-width: 0; display: flex; flex-direction: column; gap: 3px; color: var(--text-muted); font-size: 12px; }

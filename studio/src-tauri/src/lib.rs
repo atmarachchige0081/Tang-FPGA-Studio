@@ -2,6 +2,7 @@ mod ai;
 mod analyzer;
 mod boards;
 mod changes;
+mod claude;
 mod design_graph;
 mod git;
 mod hardware;
@@ -21,6 +22,7 @@ mod verification;
 mod waveform;
 
 use ai::{AiApprovalDecision, AiIdeContext, AiLoginResult, AiProviderStatus, AiRegistry};
+use claude::ClaudeRegistry;
 use hardware::SerialRegistry;
 use models::{
     AnalyzerCapture, AnalyzerConfig, AnalyzerWorkspace, BoardProfile, BuildAction,
@@ -30,7 +32,7 @@ use models::{
     SerialDevice, SnapshotComparison, VerificationSummary, WaveformData, WorkspaceSnapshot,
 };
 use runner::JobRegistry;
-use serde_json::Value;
+use serde_json::{json, Value};
 use tauri::{AppHandle, State};
 
 #[derive(Clone, serde::Serialize)]
@@ -867,6 +869,110 @@ async fn ai_respond_user_input(
     .await
 }
 
+#[tauri::command]
+async fn claude_call(
+    app: AppHandle,
+    registry: State<'_, ClaudeRegistry>,
+    jobs: State<'_, JobRegistry>,
+    method: String,
+    args: Value,
+) -> Result<Value, String> {
+    let registry = registry.inner().clone();
+    let string = |name: &str| -> Result<String, String> {
+        args.get(name)
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+            .ok_or_else(|| format!("Missing {name}."))
+    };
+    match method.as_str() {
+        "status" => serde_json::to_value(registry.status()).map_err(|e| e.to_string()),
+        "connect" => {
+            let root = string("root")?;
+            let project = string("project")?;
+            blocking("Claude connection", move || {
+                registry
+                    .connect(&root, &project)
+                    .and_then(|v| serde_json::to_value(v).map_err(|e| e.to_string()))
+            })
+            .await
+        }
+        "disconnect" => Ok(json!(registry.disconnect())),
+        "account" => Ok(registry.account()),
+        "login_key" => {
+            let key = string("apiKey")?;
+            blocking("Claude API key validation", move || {
+                registry
+                    .login_key(&key)
+                    .and_then(|v| serde_json::to_value(v).map_err(|e| e.to_string()))
+            })
+            .await
+        }
+        "logout" => Ok(registry.logout()),
+        "models" => blocking("Claude model catalog", move || registry.models()).await,
+        "thread_list" => registry.list_threads(),
+        "thread_start" => registry.start_thread(),
+        "thread_read" => registry.read_thread(&string("threadId")?),
+        "thread_resume" => registry.resume_thread(&string("threadId")?),
+        "pending" => serde_json::to_value(registry.pending()).map_err(|e| e.to_string()),
+        "turn_start" => {
+            let context: AiIdeContext =
+                serde_json::from_value(args.get("context").cloned().ok_or("Missing context.")?)
+                    .map_err(|_| "Invalid IDE context.")?;
+            registry.start_turn(
+                app,
+                &string("threadId")?,
+                &string("prompt")?,
+                context,
+                args.get("model").and_then(Value::as_str).map(str::to_owned),
+            )
+        }
+        "turn_interrupt" => {
+            registry.interrupt(&string("threadId")?, &string("turnId")?, jobs.inner())
+        }
+        "inline" => {
+            let project = string("project")?;
+            let path = string("path")?;
+            let prefix = string("prefix")?;
+            let suffix = string("suffix")?;
+            blocking("Claude inline suggestion", move || {
+                registry
+                    .inline_completion(&project, &path, &prefix, &suffix)
+                    .map(Value::String)
+            })
+            .await
+        }
+        "approval" => {
+            let decision: AiApprovalDecision =
+                serde_json::from_value(args.get("decision").cloned().ok_or("Missing decision.")?)
+                    .map_err(|_| "Invalid approval decision.")?;
+            let dirty: Vec<String> =
+                serde_json::from_value(args.get("dirtyPaths").cloned().unwrap_or(json!([])))
+                    .map_err(|_| "Invalid dirty paths.")?;
+            registry.respond(
+                args.get("requestId")
+                    .cloned()
+                    .ok_or("Missing request ID.")?,
+                decision,
+                dirty,
+            )?;
+            Ok(json!(null))
+        }
+        "tang_tool" => serde_json::to_value(
+            registry
+                .execute_tang_tool(
+                    app,
+                    jobs.inner().clone(),
+                    args.get("requestId")
+                        .cloned()
+                        .ok_or("Missing request ID.")?,
+                )
+                .await?,
+        )
+        .map_err(|e| e.to_string()),
+        _ => Err("Unsupported Claude operation.".into()),
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() -> Result<(), String> {
     tauri::Builder::default()
@@ -916,6 +1022,7 @@ pub fn run() -> Result<(), String> {
         .manage(changes::ChangeRegistry::default())
         .manage(SerialRegistry::default())
         .manage(AiRegistry::default())
+        .manage(ClaudeRegistry::default())
         .manage(std::sync::Arc::new(terminal::TerminalRegistry::default()))
         .invoke_handler(tauri::generate_handler![
             startup_status, startup_progress, startup_finish, startup_recover,
@@ -986,6 +1093,7 @@ pub fn run() -> Result<(), String> {
             ai_execute_tang_tool,
             ai_respond_approval,
             ai_respond_user_input,
+            claude_call,
         ])
         .build(tauri::generate_context!())
         .map_err(|error| format!("FPGA Studio could not start: {error}"))?

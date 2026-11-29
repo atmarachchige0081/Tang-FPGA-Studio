@@ -41,8 +41,13 @@ import type {
 
 const isDesktop = (): boolean => typeof window !== "undefined" && Boolean(window.__TAURI_INTERNALS__);
 let demoAiConnected = false;
-let demoAiAuthenticated = false;
+const demoAiAuthenticated: Record<AiProviderChoice, boolean> = { codex: false, claude: false };
 let demoAiSession = 0;
+export type AiProviderChoice = "codex" | "claude";
+let activeAiProvider: AiProviderChoice = (() => {
+  try { return localStorage.getItem("fpga-studio.ai.provider") === "claude" ? "claude" : "codex"; } catch { return "codex"; }
+})();
+const claudeCall = <T>(method: string, args: Record<string, unknown> = {}): Promise<T> => invoke<T>("claude_call", { method, args });
 
 const demoSource = `module top (
   input  logic clk,
@@ -109,6 +114,8 @@ const demoBoards: BoardProfile[] = [demoBoard, {
 }];
 
 export const bridge = {
+  aiSelectProvider(provider: AiProviderChoice): void { activeAiProvider = provider; },
+  aiSelectedProvider(): AiProviderChoice { return activeAiProvider; },
   isDesktop,
 
   async startupProgress(progress: number, message: string, warning = false): Promise<void> {
@@ -473,18 +480,21 @@ export const bridge = {
   },
 
   async aiProviderStatus(): Promise<AiProviderStatus> {
+    if (activeAiProvider === "claude" && isDesktop()) return claudeCall<AiProviderStatus>("status");
     if (isDesktop()) return invoke<AiProviderStatus>("ai_provider_status");
-    return { provider: "codex-app-server", available: true, connected: demoAiConnected, version: "browser-preview", message: demoAiConnected ? "Preview provider connected." : "Connect the preview provider to explore the AI panel." };
+    return { provider: activeAiProvider === "claude" ? "claude-api" : "codex-app-server", available: true, connected: demoAiConnected, version: "browser-preview", message: demoAiConnected ? "Preview provider connected." : "Connect the preview provider to explore the AI panel." };
   },
 
   async aiConnect(root: string, project: string): Promise<AiProviderStatus> {
+    if (activeAiProvider === "claude" && isDesktop()) return claudeCall<AiProviderStatus>("connect", { root, project });
     if (isDesktop()) return invoke<AiProviderStatus>("ai_connect", { root, project });
     demoAiSession++;
     demoAiConnected = true;
-    return { provider: "codex-app-server", available: true, connected: true, version: "browser-preview", projectRoot: project, message: "Preview provider connected." };
+    return { provider: activeAiProvider === "claude" ? "claude-api" : "codex-app-server", available: true, connected: true, version: "browser-preview", projectRoot: project, message: "Preview provider connected." };
   },
 
   async aiDisconnect(): Promise<boolean> {
+    if (activeAiProvider === "claude" && isDesktop()) return claudeCall<boolean>("disconnect");
     if (isDesktop()) return invoke<boolean>("ai_disconnect");
     demoAiSession++;
     demoAiConnected = false;
@@ -492,26 +502,29 @@ export const bridge = {
   },
 
   async aiPendingRequests(): Promise<AiEvent[]> {
+    if (activeAiProvider === "claude" && isDesktop()) return claudeCall<AiEvent[]>("pending");
     if (isDesktop()) return invoke<AiEvent[]>("ai_pending_requests");
     return [];
   },
 
   async aiAccount(refresh = false): Promise<AiAccountStatus> {
+    if (activeAiProvider === "claude" && isDesktop()) return claudeCall<AiAccountStatus>("account");
     if (isDesktop()) return invoke<AiAccountStatus>("ai_account_read", { refresh });
-    return { account: demoAiAuthenticated ? { type: "chatgpt", email: "preview@example.com", planType: "preview" } : null, requiresOpenaiAuth: true };
+    return { account: demoAiAuthenticated[activeAiProvider] ? activeAiProvider === "claude" ? { type: "anthropicApiKey" } : { type: "chatgpt", email: "preview@example.com", planType: "preview" } : null, requiresOpenaiAuth: true };
   },
 
   async aiLoginChatgpt(deviceCode = false): Promise<AiLoginResult> {
     if (isDesktop()) return invoke<AiLoginResult>("ai_login_chatgpt", { deviceCode });
-    demoAiAuthenticated = true;
+    demoAiAuthenticated.codex = true;
     return deviceCode
       ? { kind: "chatgptDeviceCode", verificationUrl: "https://auth.openai.com/codex/device", userCode: "DEMO-CODE" }
       : { kind: "chatgpt", authUrl: "https://chatgpt.com/" };
   },
 
   async aiLoginApiKey(apiKey: string): Promise<AiLoginResult> {
+    if (activeAiProvider === "claude" && isDesktop()) return claudeCall<AiLoginResult>("login_key", { apiKey });
     if (isDesktop()) return invoke<AiLoginResult>("ai_login_api_key", { apiKey });
-    demoAiAuthenticated = Boolean(apiKey);
+    demoAiAuthenticated[activeAiProvider] = Boolean(apiKey);
     return { kind: "apiKey" };
   },
 
@@ -521,8 +534,9 @@ export const bridge = {
   },
 
   async aiLogout(): Promise<Record<string, unknown>> {
+    if (activeAiProvider === "claude" && isDesktop()) return claudeCall<Record<string, unknown>>("logout");
     if (isDesktop()) return invoke<Record<string, unknown>>("ai_logout");
-    demoAiAuthenticated = false;
+    demoAiAuthenticated[activeAiProvider] = false;
     return {};
   },
 
@@ -531,21 +545,25 @@ export const bridge = {
   },
 
   async aiThreadList(): Promise<Record<string, unknown>> {
+    if (activeAiProvider === "claude" && isDesktop()) return claudeCall<Record<string, unknown>>("thread_list");
     if (isDesktop()) return invoke<Record<string, unknown>>("ai_thread_list");
     return { data: [] };
   },
 
   async aiThreadRead(threadId: string): Promise<Record<string, unknown>> {
+    if (activeAiProvider === "claude" && isDesktop()) return claudeCall<Record<string, unknown>>("thread_read", { threadId });
     if (isDesktop()) return invoke<Record<string, unknown>>("ai_thread_read", { threadId });
     return { thread: { id: threadId, turns: [] } };
   },
 
   async aiThreadStart(model?: string): Promise<Record<string, unknown>> {
+    if (activeAiProvider === "claude" && isDesktop()) return claudeCall<Record<string, unknown>>("thread_start", { model });
     if (isDesktop()) return invoke<Record<string, unknown>>("ai_thread_start", { model });
     return { thread: { id: "preview-thread", model: model ?? "default" } };
   },
 
   async aiModelList(): Promise<Record<string, unknown>> {
+    if (activeAiProvider === "claude" && isDesktop()) return claudeCall<Record<string, unknown>>("models");
     if (isDesktop()) return invoke<Record<string, unknown>>("ai_model_list");
     return { data: [
       { id: "preview-fast", model: "preview-fast", displayName: "Preview Fast", isDefault: true, defaultReasoningEffort: "low", supportedReasoningEfforts: [{ reasoningEffort: "low", description: "Quick answers" }, { reasoningEffort: "medium", description: "Balanced" }] },
@@ -554,38 +572,44 @@ export const bridge = {
   },
 
   async aiThreadResume(threadId: string): Promise<Record<string, unknown>> {
+    if (activeAiProvider === "claude" && isDesktop()) return claudeCall<Record<string, unknown>>("thread_resume", { threadId });
     if (isDesktop()) return invoke<Record<string, unknown>>("ai_thread_resume", { threadId });
     return { thread: { id: threadId } };
   },
 
   async aiTurnStart(threadId: string, prompt: string, context: AiIdeContext, model?: string, effort?: string): Promise<Record<string, unknown>> {
+    if (activeAiProvider === "claude" && isDesktop()) return claudeCall<Record<string, unknown>>("turn_start", { threadId, prompt, context, model });
     if (isDesktop()) return invoke<Record<string, unknown>>("ai_turn_start", { threadId, prompt, context, model, effort });
     const turnId = `preview-turn-${Date.now()}`;
     const session = demoAiSession;
     window.setTimeout(() => {
       if (!demoAiConnected || session !== demoAiSession) return;
-      window.dispatchEvent(new CustomEvent<AiEvent>("fpga-ai-demo", { detail: { method: "item/agentMessage/delta", params: { threadId, turnId, itemId: "preview-message", delta: "Preview mode is ready. In the desktop app, Codex can inspect this FPGA project, propose reviewable patches, and run approved toolchain commands." }, timestamp: new Date().toISOString() } }));
+      window.dispatchEvent(new CustomEvent<AiEvent>("fpga-ai-demo", { detail: { method: "item/agentMessage/delta", params: { threadId, turnId, itemId: "preview-message", delta: `Preview mode is ready. In the desktop app, ${activeAiProvider === "claude" ? "Claude" : "Codex"} can inspect this FPGA project, propose reviewable patches, and run approved toolchain commands.` }, timestamp: new Date().toISOString() } }));
       window.dispatchEvent(new CustomEvent<AiEvent>("fpga-ai-demo", { detail: { method: "turn/completed", params: { threadId, turn: { id: turnId, status: "completed" } }, timestamp: new Date().toISOString() } }));
     }, 80);
     return { turn: { id: turnId, status: "inProgress" } };
   },
 
   async aiInlineCompletion(project: string, path: string, prefix: string, suffix: string): Promise<string> {
+    if (activeAiProvider === "claude" && isDesktop()) return claudeCall<string>("inline", { project, path, prefix, suffix });
     if (isDesktop()) return invoke<string>("ai_inline_completion", { project, path, prefix, suffix });
     return "";
   },
 
   async aiTurnSteer(threadId: string, turnId: string, prompt: string): Promise<Record<string, unknown>> {
+    if (activeAiProvider === "claude" && isDesktop()) throw new Error("Wait for Claude to finish this reply before sending a follow-up.");
     if (isDesktop()) return invoke<Record<string, unknown>>("ai_turn_steer", { threadId, turnId, prompt });
     return { turnId };
   },
 
   async aiTurnInterrupt(threadId: string, turnId: string): Promise<Record<string, unknown>> {
+    if (activeAiProvider === "claude" && isDesktop()) return claudeCall<Record<string, unknown>>("turn_interrupt", { threadId, turnId });
     if (isDesktop()) return invoke<Record<string, unknown>>("ai_turn_interrupt", { threadId, turnId });
     return {};
   },
 
   async aiExecuteTangTool(requestId: string | number): Promise<CommandResult> {
+    if (activeAiProvider === "claude" && isDesktop()) return claudeCall<CommandResult>("tang_tool", { requestId });
     if (isDesktop()) return invoke<CommandResult>("ai_execute_tang_tool", { requestId });
     return {
       jobId: `preview-ai-${Date.now()}`,
@@ -598,15 +622,17 @@ export const bridge = {
   },
 
   async aiRespondApproval(requestId: string | number, decision: AiApprovalDecision, dirtyPaths: string[]): Promise<void> {
+    if (activeAiProvider === "claude" && isDesktop()) { await claudeCall<void>("approval", { requestId, decision, dirtyPaths }); return; }
     if (isDesktop()) await invoke("ai_respond_approval", { requestId, decision, dirtyPaths });
   },
 
   async aiRespondUserInput(requestId: string | number, answers: Record<string, string[]>): Promise<void> {
+    if (activeAiProvider === "claude" && isDesktop()) throw new Error("Claude has no pending question.");
     if (isDesktop()) await invoke("ai_respond_user_input", { requestId, answers });
   },
 
   async onAiEvent(handler: (event: AiEvent) => void): Promise<UnlistenFn> {
-    if (isDesktop()) return listen<AiEvent>("fpga-ai-event", ({ payload }) => handler(payload));
+    if (isDesktop()) return listen<AiEvent>("fpga-ai-event", ({ payload }) => { if ((payload.params.provider === "claude") === (activeAiProvider === "claude")) handler(payload); });
     const listener = (event: Event) => handler((event as CustomEvent<AiEvent>).detail);
     window.addEventListener("fpga-ai-demo", listener);
     return () => window.removeEventListener("fpga-ai-demo", listener);

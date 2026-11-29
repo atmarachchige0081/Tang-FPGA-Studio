@@ -1473,7 +1473,11 @@ fn approval_response(
 }
 
 // IDE file references are relative to the workspace, unlike provider file-change paths.
-fn ide_file_path(workspace: &Path, project: &Path, requested: &str) -> Result<PathBuf, String> {
+pub(crate) fn ide_file_path(
+    workspace: &Path,
+    project: &Path,
+    requested: &str,
+) -> Result<PathBuf, String> {
     let path = Path::new(requested);
     let absolute = if path.is_absolute() {
         path.to_path_buf()
@@ -1483,7 +1487,7 @@ fn ide_file_path(workspace: &Path, project: &Path, requested: &str) -> Result<Pa
     guarded_path(project, &absolute.to_string_lossy())
 }
 
-fn guarded_path(root: &Path, requested: &str) -> Result<PathBuf, String> {
+pub(crate) fn guarded_path(root: &Path, requested: &str) -> Result<PathBuf, String> {
     if requested.trim().is_empty() || requested.contains('\0') {
         return Err("The agent requested an invalid path.".into());
     }
@@ -1532,7 +1536,7 @@ fn guarded_path(root: &Path, requested: &str) -> Result<PathBuf, String> {
     Ok(resolved)
 }
 
-fn is_sensitive_path(path: &Path) -> bool {
+pub(crate) fn is_sensitive_path(path: &Path) -> bool {
     let name = path
         .file_name()
         .and_then(|value| value.to_str())

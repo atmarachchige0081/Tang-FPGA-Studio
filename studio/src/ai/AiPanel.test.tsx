@@ -9,6 +9,7 @@ import { AiPanel } from "./AiPanel";
 describe("native AI Assistant panel", () => {
   beforeEach(async () => {
     localStorage.clear();
+    bridge.aiSelectProvider("codex");
     await bridge.aiLogout();
     await bridge.aiDisconnect();
     Object.defineProperty(Element.prototype, "scrollIntoView", { value: () => undefined, configurable: true });
@@ -33,6 +34,17 @@ describe("native AI Assistant panel", () => {
     cleanup();
     await bridge.aiLogout();
     await bridge.aiDisconnect();
+    bridge.aiSelectProvider("codex");
+  });
+
+  it("switches to Claude without offering ChatGPT sign-in and keeps provider history isolated", async () => {
+    render(<AiPanel/>);
+    fireEvent.change(screen.getByRole("combobox", { name: "AI provider" }), { target: { value: "claude" } });
+    await waitFor(() => expect(localStorage.getItem("fpga-studio.ai.provider")).toBe("claude"));
+    fireEvent.click(await screen.findByRole("button", { name: /Connect agent/i }));
+    expect(await screen.findByRole("heading", { name: "Connect Claude" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Sign in with ChatGPT/i })).toBeNull();
+    expect(screen.getByLabelText("Anthropic API key")).toBeTruthy();
   });
 
   it("lists provider models and sends the selected model and supported effort", async () => {
