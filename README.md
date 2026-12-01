@@ -6,6 +6,8 @@
 [![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)](ide/)
 [![Rust](https://img.shields.io/badge/Rust-000000?logo=rust&logoColor=white)](studio/src-tauri/)
 [![Tauri](https://img.shields.io/badge/Tauri-24C8D8?logo=tauri&logoColor=black)](studio/)
+[![Claude](https://img.shields.io/badge/AI_Assistant-Claude-C15F3C)](docs/AI_ASSISTANT.md#claude-with-your-own-api-key)
+[![Codex](https://img.shields.io/badge/AI_Assistant-Codex-333333)](docs/AI_ASSISTANT.md#codex-prerequisite-and-sign-in)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **Arduino-style simplicity for FPGA development.**
@@ -53,8 +55,8 @@ the board. Explore synthesized logic, timing and resource use as your design gro
 it for use after power-off. JTAG checks, a UART terminal and an on-chip analyzer
 help connect the code on screen to the circuit on your desk.
 
-**Get help when you need it.** The optional AI assistant offers Codex or Claude
-with your own provider credentials. It can explain code and help make changes
+**Get help when you need it.** Claude and Codex are available in the workspace
+through the optional AI Assistant. Connect either agent with your own provider credentials. It can explain code and help make changes
 using project context; review edits and FPGA workflow requests before allowing
 them. [Provider setup and privacy details](docs/AI_ASSISTANT.md). The editor and
 FPGA tools also work without an AI account.
