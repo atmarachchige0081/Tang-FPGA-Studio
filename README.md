@@ -84,8 +84,9 @@ setup. The [IDE guide](ide/README.md) explains everyday commands and shortcuts.
 FPGA tools are installed separately from the native application packages; the
 Windows guided installer offers that setup for you. Check its release version,
 since the installer is published through a separate pipeline.
-See [the 3.6.1 hotfix](docs/RELEASE_3.6.1.md) for Windows first-run and installer
-details; [3.6.0 notes](docs/RELEASE_3.6.0.md) cover startup and file previews.
+See [the 3.6.2 hotfix](docs/RELEASE_3.6.2.md) for the custom-project correction
+and Claude coding-agent support; [3.6.1 notes](docs/RELEASE_3.6.1.md) cover
+Windows first-run and installer details.
 
 ## Supported Tang boards
 

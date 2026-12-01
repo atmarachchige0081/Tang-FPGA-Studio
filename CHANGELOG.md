@@ -2,6 +2,13 @@
 
 All notable user-facing changes are recorded here.
 
+## 3.6.2 — 2026-12-01
+
+- Fixed custom project creation for Tang Nano 20K and other registered boards whose package/speed text was split differently by the UI and backend. Studio now validates board identity and writes canonical target metadata from the registered board package.
+- Added target parsing and actual custom-project creation regressions covering Tang Nano, Primer, and Console devices.
+- Added Claude as an optional project coding agent alongside Codex. Both can inspect project context, propose reviewed code edits, request FPGA workflows, and accept follow-up corrections. Claude also has selectable models, inline suggestions, persistent project conversation history, and individually approved project commands.
+- Claude uses a user-provided Anthropic API key held in process memory; commands run with the user's OS permissions and require explicit approval. Codex retains its separate sign-in and history path.
+
 ## 3.6.1 — 2026-11-29
 
 - Fixed the Windows app-only installer: it now carries a verified starter workspace and creates a writable per-user copy on first launch, so it no longer requires a repository checkout or an environment variable.

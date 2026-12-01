@@ -28,10 +28,13 @@ export interface SymbolLocation {
 }
 
 function targetPackage(device: string): { package: string; speedGrade: string } {
-  const match = /(?:PG|QN|UG|BG|CS|FN)\d+(?:[A-Z](?=[CI]\d))?/.exec(device);
-  return match
-    ? { package: match[0], speedGrade: device.slice((match.index ?? 0) + match[0].length) }
-    : { package: "registered-board-package", speedGrade: "profile-defined" };
+  const packageBase = /(?:PG|QN|UG|BG|CS|FN)\d+/.exec(device);
+  if (!packageBase) return { package: "registered-board-package", speedGrade: "profile-defined" };
+  const suffix = device.slice(packageBase.index + packageBase[0].length);
+  const speed = /[CI]\d/.exec(suffix);
+  const packageSuffix = speed && /^[A-Z]*$/.test(suffix.slice(0, speed.index)) ? speed.index : 0;
+  const end = packageBase.index + packageBase[0].length + packageSuffix;
+  return { package: device.slice(packageBase.index, end), speedGrade: device.slice(end) };
 }
 
 export function fpgaTargetFromBoard(board: { vendor: string; family: string; device: string }): FpgaTarget {

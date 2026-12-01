@@ -61,6 +61,12 @@ it("does not include the speed-grade prefix in the FPGA package",()=>{
  expect(fpgaTargetFromBoard({vendor:"Gowin",family:"GW2A",device:"GW2A-LV18PG256C8/I7"})).toMatchObject({package:"PG256",speedGrade:"C8/I7"});
 });
 
-it.each([ ["GW1NR-LV9QN88PC6/I5","QN88P","C6/I5"], ["GW5AST-LV138PG484AC1/I0","PG484A","C1/I0"] ])("preserves package suffixes for %s",(device,pack,speedGrade)=>{
+it.each([
+ ["GW1NZ-LV1QN48C6/I5","QN48","C6/I5"],
+ ["GW1NSR-LV4CQN48PC6/I5","QN48P","C6/I5"],
+ ["GW1NR-LV9QN88PC6/I5","QN88P","C6/I5"],
+ ["GW2AR-LV18QN88C8/I7","QN88","C8/I7"],
+ ["GW5AST-LV138PG484AC1/I0","PG484A","C1/I0"],
+])("preserves package suffixes for %s",(device,pack,speedGrade)=>{
  expect(fpgaTargetFromBoard({vendor:"Gowin",family:"GW",device})).toMatchObject({package:pack,speedGrade});
 });

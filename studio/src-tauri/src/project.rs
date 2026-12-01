@@ -450,7 +450,7 @@ pub fn create_custom_project(
                 "manufacturer": "Sipeed",
                 "targetDevice": profile.device
             },
-            "target": request.target,
+            "target": fpga_target(&profile),
             "top": request.top,
             "template": serde_json::Value::Null,
             "clock": {
@@ -546,13 +546,22 @@ fn project_target(root: &Path, name: &str, location: &str) -> Result<(PathBuf, S
 }
 
 fn fpga_target(profile: &crate::models::BoardProfile) -> FpgaTarget {
-    let package_pattern = Regex::new(r"(?:PG|QN|UG|BG|CS|FN)\d+[A-Z]?").expect("package regex");
+    let package_pattern = Regex::new(r"(?:PG|QN|UG|BG|CS|FN)\d+").expect("package regex");
+    let speed_pattern = Regex::new(r"[CI]\d").expect("speed regex");
     let (package, speed_grade) = package_pattern
         .find(&profile.device)
         .map(|value| {
+            let suffix = &profile.device[value.end()..];
+            let split = speed_pattern.find(suffix).and_then(|speed| {
+                suffix[..speed.start()]
+                    .chars()
+                    .all(|character| character.is_ascii_uppercase())
+                    .then_some(value.end() + speed.start())
+            });
+            let end = split.unwrap_or(value.end());
             (
-                value.as_str().to_owned(),
-                profile.device[value.end()..].to_owned(),
+                profile.device[value.start()..end].to_owned(),
+                profile.device[end..].to_owned(),
             )
         })
         .unwrap_or_else(|| ("registered-board-package".into(), "profile-defined".into()));
@@ -591,8 +600,6 @@ fn validate_custom_request(
     if request.target.vendor != expected_target.vendor
         || request.target.family != expected_target.family
         || request.target.device != expected_target.device
-        || request.target.package != expected_target.package
-        || request.target.speed_grade != expected_target.speed_grade
     {
         return Err("The FPGA target does not match the selected registered board package".into());
     }
@@ -1498,6 +1505,26 @@ mod tests {
     use std::path::Path;
 
     #[test]
+    fn registered_target_packages_split_before_speed_grade() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let profiles = crate::boards::list(&root.to_string_lossy()).unwrap();
+        for (board_id, package, speed_grade) in [
+            ("tang_nano_1k", "QN48", "C6/I5"),
+            ("tang_nano_4k", "QN48P", "C6/I5"),
+            ("tang_nano_9k", "QN88P", "C6/I5"),
+            ("tang_nano_20k", "QN88", "C8/I7"),
+            ("tang_primer_20k", "PG256", "C8/I7"),
+            ("tang_console_60k", "PG484A", "C1/I0"),
+            ("tang_console_138k", "PG484A", "C1/I0"),
+        ] {
+            let profile = profiles.iter().find(|board| board.id == board_id).unwrap();
+            let target = fpga_target(profile);
+            assert_eq!(target.package, package, "{board_id}");
+            assert_eq!(target.speed_grade, speed_grade, "{board_id}");
+        }
+    }
+
+    #[test]
     fn startup_remembers_but_does_not_open_the_last_project() {
         let root = std::env::temp_dir();
         let snapshot = welcome_snapshot(
@@ -2115,6 +2142,48 @@ mod tests {
             manifest_text,
             "a failed duplicate request must preserve the existing custom project"
         );
+
+        fs::create_dir_all(root.join("boards/gowin/tang_nano_20k")).unwrap();
+        copy_template_tree(
+            &repository.join("boards/gowin/tang_nano_20k"),
+            &root.join("boards/gowin/tang_nano_20k"),
+        )
+        .unwrap();
+        let nano = crate::boards::list(&root.to_string_lossy())
+            .unwrap()
+            .into_iter()
+            .find(|board| board.id == "tang_nano_20k")
+            .unwrap();
+        let mut nano_request = CustomProjectRequest {
+            display_name: "Nano 20K custom".into(),
+            board_id: nano.id.clone(),
+            target: fpga_target(&nano),
+            top: "top".into(),
+            clock_signal: nano.clocks[0].name.clone(),
+            clock_mhz: 27.0,
+            constraint_path: "constraints/tang_nano_20k.cst".into(),
+            timing_constraint_path: None,
+            toolchain: nano
+                .build
+                .as_ref()
+                .map(|build| build.backend.clone())
+                .unwrap_or_else(|| "oss-cad-suite".into()),
+            programmer: nano.programmer.board.clone(),
+            source_roots: vec!["rtl".into()],
+            test_roots: vec!["sim".into()],
+        };
+        // A client may supply stale or incorrect derived package fields. The
+        // registered board remains authoritative for persisted target metadata.
+        nano_request.target.package = "QN88C".into();
+        nano_request.target.speed_grade = "8/I7".into();
+        create_custom_project(&root.to_string_lossy(), "05_nano_20k", "", nano_request)
+            .expect("custom Nano 20K project creation");
+        let nano_manifest: serde_json::Value = serde_json::from_slice(
+            &fs::read(root.join("projects/05_nano_20k/fpga.project.json")).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(nano_manifest["target"]["package"], "QN88");
+        assert_eq!(nano_manifest["target"]["speedGrade"], "C8/I7");
 
         let mut invalid = request;
         invalid.target.device = "unsupported-device".into();
