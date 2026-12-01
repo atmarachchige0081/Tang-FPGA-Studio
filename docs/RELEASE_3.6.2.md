@@ -23,7 +23,7 @@ active project, propose edits for review, request native FPGA jobs, offer inline
 suggestions, and receive follow-up corrections during a running turn. Claude
 adds a model selector, persistent project-scoped conversation history, and
 individually approved commands for project verification. See
-[AI Assistant setup and safety](AI_ASSISTANT.md).
+[AI Assistant setup and safety](https://github.com/atmarachchige0081/Tang-FPGA-Studio/blob/v3.6.2/docs/AI_ASSISTANT.md).
 
 Claude requires each user's own Anthropic API key; Studio does not include a
 shared key or copy the developer's credentials. The key stays in process
