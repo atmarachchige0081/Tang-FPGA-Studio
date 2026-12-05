@@ -152,6 +152,11 @@ Cloud runner `openFPGALoader -b tangmega138k --detect` returned
 `unable to open ftdi device: -3 (device not found)`. Physical programming
 and flash boot require a tester's board.
 
+The hosted Windows matrix passed synthesis, place-and-route and packing for
+all ten OSS targets. Hosted Ubuntu 22.04, 24.04 and 26.04 passed the board
+matrix and installed-app smoke checks. Build evidence and package SHA-256
+values are in the [candidate notes](RELEASE_3.6.3_CANDIDATE.md).
+
 ## Upgrading an existing workspace
 
 Rerun the toolchain setup to install the October bundle alongside the July
