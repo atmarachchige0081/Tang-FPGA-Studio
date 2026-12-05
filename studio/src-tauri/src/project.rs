@@ -2411,7 +2411,9 @@ mod tests {
         fs::create_dir_all(destination.join("templates")).unwrap();
         fs::create_dir_all(destination.join("projects/my-project")).unwrap();
         let upgraded = fs::read_to_string(repository.join("fpga.config.psd1")).unwrap();
-        let previous = upgraded.replace("2026-10-03", "2026-07-26");
+        let previous = upgraded
+            .replace("\r\n", "\n")
+            .replace("2026-10-03", "2026-07-26");
         fs::write(source.join("fpga.config.psd1"), &upgraded).unwrap();
         fs::write(
             destination.join("fpga.config.psd1"),
