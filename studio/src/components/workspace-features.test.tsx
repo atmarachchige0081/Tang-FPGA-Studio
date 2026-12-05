@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { bridge } from "../lib/bridge";
 import { useWorkbench } from "../store/workbench";
 import { BottomDock } from "./BottomDock";
 import { ProjectWizard } from "./ProjectWizard";
@@ -42,6 +43,32 @@ describe("configurable project and navigation UI", () => {
     fireEvent.click(screen.getByRole("button", { name: "Create project" }));
     await waitFor(() => expect(useWorkbench.getState().projectWizardOpen).toBe(false));
     expect(useWorkbench.getState().projectPath).toBe("projects/UART Terminal v1");
+  });
+
+  it("keeps the two 138K silicon targets selectable when their ordering part matches", async () => {
+    const [primer] = await bridge.boards("Browser preview");
+    const device = "GW5AST-LV138PG484AC1/I0";
+    const boards = vi.spyOn(bridge, "boards").mockResolvedValue([
+      primer,
+      { ...primer, id: "mega-b", name: "Mega Dock Rev B", device, family: "GW5AST-138B",
+        build: { backend: "gowin-eda", deviceName: "GW5AST-138B", deviceVersion: "B" } },
+      { ...primer, id: "mega-c", name: "Mega Dock Rev C", device, family: "GW5AST-138C",
+        build: { backend: "oss-cad-suite", deviceName: "GW5AST-138C", deviceVersion: "C" } },
+    ]);
+    try {
+      useWorkbench.setState({ projectWizardOpen: true });
+      render(<ProjectWizard/>);
+      fireEvent.click(await screen.findByRole("tab", { name: /Custom project/i }));
+      fireEvent.click(await screen.findByRole("button", { name: /GW5AST-138B/i }));
+      const boardSelect = screen.getByRole<HTMLSelectElement>("combobox", { name: "Physical board" });
+      expect(boardSelect.value).toBe("mega-b");
+      expect(screen.getByText(/Build requires Gowin EDA/)).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: /GW5AST-138C/i }));
+      expect(boardSelect.value).toBe("mega-c");
+      expect(screen.queryByText(/Build requires Gowin EDA/)).toBeNull();
+    } finally {
+      boards.mockRestore();
+    }
   });
 
   it("groups Problems by severity and opens the exact source location", async () => {

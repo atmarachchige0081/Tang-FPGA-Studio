@@ -166,7 +166,7 @@ try {
                     $absolute = Join-Path $Root $Project
                     $gprj = Join-Path $absolute 'build\gowin\studio.gprj'
                     $tcl = Join-Path $absolute 'build\gowin\build.tcl'
-                    $valid = $exitCode -eq 1 -and ($lines -join "`n") -match 'require Gowin EDA Education' -and
+                    $valid = $exitCode -eq 1 -and ($lines -join "`n") -match 'requires gw_sh and a license' -and
                         (Test-Path -LiteralPath $gprj) -and (Test-Path -LiteralPath $tcl) -and
                         (Get-Content -LiteralPath $gprj -Raw) -match 'GW5AT-LV60PG484AC1/I0' -and
                         (Get-Content -LiteralPath $gprj -Raw) -match 'gw5at60b-002' -and

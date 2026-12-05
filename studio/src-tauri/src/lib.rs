@@ -1013,7 +1013,7 @@ pub fn run() -> Result<(), String> {
                         .path()
                         .app_data_dir()?
                         .join(concat!("workspace-", env!("CARGO_PKG_VERSION")));
-                    project::copy_bundled_workspace(&bundled, &writable)
+                    project::upgrade_bundled_workspace(&bundled, &writable)
                         .map_err(std::io::Error::other)?;
                     std::env::set_var("FPGA_STUDIO_WORKSPACE", writable);
                 }

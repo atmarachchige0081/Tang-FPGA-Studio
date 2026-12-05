@@ -1,6 +1,6 @@
 [package]
 name = "fpga-studio"
-version = "3.6.2"
+version = "3.6.3"
 description = "A professional, beginner-friendly FPGA development workspace"
 authors = ["FPGA Studio contributors"]
 license = "MIT"

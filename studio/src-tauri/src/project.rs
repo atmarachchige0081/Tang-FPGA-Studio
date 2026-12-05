@@ -75,6 +75,59 @@ pub fn copy_bundled_workspace(source: &Path, destination: &Path) -> Result<(), S
     Ok(())
 }
 
+/// Refresh shipped defaults from 3.6.2 and add new resources to an existing
+/// installed workspace. A locally changed file remains authoritative.
+pub fn upgrade_bundled_workspace(source: &Path, destination: &Path) -> Result<(), String> {
+    use sha2::{Digest, Sha256};
+
+    copy_bundled_workspace(source, destination)?;
+    let root = canonical_workspace(&destination.to_string_lossy())?;
+    for (relative, previous_hash) in [
+        (
+            "fpga.ps1",
+            "356cb296139f06851a5d6e4fccb37c90c0b189b56fc4a8b28e22ad8b26ee2512",
+        ),
+        (
+            "fpga.config.psd1",
+            "afdfc686b57e43ff9a57690febc92c5fa299f3d9082f52c3f00acef631851253",
+        ),
+        (
+            "scripts/setup-toolchain.ps1",
+            "812f41e3ddb6b8da8f2f36ace2a4a4018efd3f74a2270b5253f577d6bf4530e0",
+        ),
+        (
+            "scripts/setup-toolchain-linux.sh",
+            "468d92973e849ca6899df4b3bdf5c7826b656aec04a78f858f639a2c32bbfd57",
+        ),
+        (
+            "templates/catalog.json",
+            "86c76a78152a4b4c58637bce8ddd1ae6aabf9adc0b07a0902a0a67d483025330",
+        ),
+        (
+            "boards/gowin/tang_console_60k/board.json",
+            "fa156e09ae02f857c66e16816e7273811691b16d6a4e476d9dc91895eb39eec4",
+        ),
+        (
+            "projects/_template/fpga.config.psd1",
+            "0ce99461bfbd7e31789c2105bce88193c67e81b20973a75ed41e68587bcd1a14",
+        ),
+    ] {
+        let packaged = source.join(relative);
+        if !packaged.is_file() {
+            continue;
+        }
+        let current = fs::read_to_string(root.join(relative)).map_err(|error| error.to_string())?;
+        let normalized = current.replace("\r\n", "\n");
+        if format!("{:x}", Sha256::digest(normalized.as_bytes())) == previous_hash {
+            let replacement = fs::read_to_string(packaged).map_err(|error| error.to_string())?;
+            if replacement != current {
+                write_text(&root.to_string_lossy(), relative, &replacement)?;
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Select a prepared guided-install workspace or seed the native Windows package.
 /// The app never writes into its installation directory or replaces user files.
 #[cfg(windows)]
@@ -84,26 +137,24 @@ pub fn prepare_windows_workspace(
     user_data: &Path,
 ) -> Result<PathBuf, String> {
     let writable = user_data.join("workspace");
-    // Keep an existing native-install workspace authoritative if both installer
-    // variants happen to be present; a later guided install must not switch users
-    // away from projects they already created here.
-    if writable.join("fpga.ps1").is_file() {
-        return canonical_workspace(&writable.to_string_lossy());
-    }
-    if let Some(documents) = documents {
-        let guided = documents.join("Tang Primer FPGA Studio");
-        if guided.join("fpga.ps1").is_file() {
-            return canonical_workspace(&guided.to_string_lossy());
-        }
-    }
     let bundled = [
         resources.join("workspace"),
         resources.join("workspace-template"),
     ]
     .into_iter()
     .find(|candidate| candidate.join("fpga.ps1").is_file());
+    // An existing native-install workspace remains authoritative if both
+    // installers are present. The guided installer refreshes its own workspace.
+    if !writable.join("fpga.ps1").is_file() {
+        if let Some(documents) = documents {
+            let guided = documents.join("Tang Primer FPGA Studio");
+            if guided.join("fpga.ps1").is_file() {
+                return canonical_workspace(&guided.to_string_lossy());
+            }
+        }
+    }
     if let Some(source) = bundled {
-        copy_bundled_workspace(&source, &writable)?;
+        upgrade_bundled_workspace(&source, &writable)?;
     }
     if writable.join("fpga.ps1").is_file() {
         return canonical_workspace(&writable.to_string_lossy());
@@ -2329,6 +2380,51 @@ mod tests {
             "user edit"
         );
         assert!(super::canonical_workspace(&destination.to_string_lossy()).is_ok());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn packaged_upgrade_refreshes_stock_defaults_and_preserves_project_data() {
+        let repository = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let root = std::env::temp_dir().join(format!("tang-upgrade-{}", uuid::Uuid::new_v4()));
+        let source = root.join("source");
+        let destination = root.join("destination");
+        fs::create_dir_all(source.join("templates")).unwrap();
+        fs::create_dir_all(destination.join("templates")).unwrap();
+        fs::create_dir_all(destination.join("projects/my-project")).unwrap();
+        let upgraded = fs::read_to_string(repository.join("fpga.config.psd1")).unwrap();
+        let previous = upgraded.replace("2026-10-03", "2026-07-26");
+        fs::write(source.join("fpga.config.psd1"), &upgraded).unwrap();
+        fs::write(
+            destination.join("fpga.config.psd1"),
+            previous.replace('\n', "\r\n"),
+        )
+        .unwrap();
+        fs::write(source.join("fpga.ps1"), "new runner").unwrap();
+        fs::write(destination.join("fpga.ps1"), "# locally edited runner").unwrap();
+        fs::write(source.join("templates/new-starter"), "new starter").unwrap();
+        fs::write(
+            destination.join("projects/my-project/rtl.sv"),
+            "user source",
+        )
+        .unwrap();
+
+        for _ in 0..2 {
+            super::upgrade_bundled_workspace(&source, &destination).unwrap();
+            assert_eq!(
+                fs::read_to_string(destination.join("fpga.config.psd1")).unwrap(),
+                upgraded
+            );
+            assert_eq!(
+                fs::read_to_string(destination.join("fpga.ps1")).unwrap(),
+                "# locally edited runner"
+            );
+            assert!(destination.join("templates/new-starter").is_file());
+            assert_eq!(
+                fs::read_to_string(destination.join("projects/my-project/rtl.sv")).unwrap(),
+                "user source"
+            );
+        }
         fs::remove_dir_all(root).unwrap();
     }
 

@@ -109,3 +109,50 @@ openFPGALoader recognizes the GW5AST-138 JTAG ID and exposes the
 SRAM load, LED/button behavior, UART, and flash boot still need physical
 evidence for each profile.
 [nextpnr device list](https://github.com/YosysHQ/nextpnr/blob/ff47363/himbaechel/uarch/gowin/CMakeLists.txt) · [Apicula device builder](https://github.com/YosysHQ/apicula/blob/b392773/apycula/chipdb_builder.py) · [openFPGALoader boards](https://github.com/trabucayre/openFPGALoader/blob/ea44bb1/src/board.hpp)
+
+## Starter build evidence
+
+The 2026-10-03 Linux archive was downloaded and verified against
+`41b1e1c669efe199ac6e3969b067b84622c365871b4bc09e6b9357ea2f001dcc`.
+The matching Windows archive was also verified against
+`259f18875cb308f61a540a2137c8b7a42f987500f42c156a5b8354287723c33a`.
+The Windows archive contains the 60B chip database and native FPGA tools.
+
+Local software tests ran on Debian 13 x86-64. Versions were Yosys
+`0.69+187 (2f08661dd)`, nextpnr-himbaechel `0.11.1-47-ge2fe86b3`, Apicula
+(Apycula 0.34), and openFPGALoader `1.1.1`. The open-source build
+invokes `synth_gowin -family gw5a`, nextpnr `--device <ordering part>
+--vopt family=<revision device> --freq 50`, and `gowin_pack -d <revision device>`.
+
+| Target | Simulation | Synthesis | Placement, routing and FS packing | Physical JTAG/SRAM/UART/flash |
+| --- | --- | --- | --- | --- |
+| Mega 60K Dock B | Pass | Pass | Pass at 50 MHz | Pending |
+| Mega 138K Dock C | Pass | Pass | Pass at 50 MHz | Pending |
+| Mega 138K Dock B C1/I0 | Pass | Pass | OSS database missing; Gowin project generated, licensed implementation pending | Pending |
+| Mega 138K Dock B C2/I1 | Pass | Pass | OSS database missing; Gowin project generated, licensed implementation pending | Pending |
+| Mega 138K Pro B C1/I0 | Pass | Pass | OSS database missing; Gowin project generated, licensed implementation pending | Pending |
+| Mega 138K Pro B ES | Pass | Pass | OSS database missing; Gowin project generated, licensed implementation pending | Pending |
+| Console 60K B | Pass | Pass | Pass at 50 MHz | Pending on candidate |
+| Console 138K C | Pass | Pass | Pass at 50 MHz | Pending on candidate |
+
+The same matrix built Nano 1K, 4K, 9K and 20K and Primer 20K. The shared
+Linux runner passed the maintained project and template HDL checks. In the
+Cloud runner `openFPGALoader -b tangmega138k --detect` returned
+`unable to open ftdi device: -3 (device not found)`. Physical programming
+and flash boot require a tester's board.
+
+## Upgrading an existing workspace
+
+Rerun the toolchain setup to install the October bundle alongside the July
+bundle. The guided Windows installer refreshes installed board profiles
+and templates. On native package startup, Studio adds missing packaged
+resources and updates stock 3.6.2 board, catalog, runner and dependency
+defaults. Source checkouts and workspaces selected with an explicit
+`--workspace` use the files in that workspace.
+
+Existing project configs stay with their saved backend and installed tool
+location. On Windows, a project still pointing at the old default July
+location can use a present October install if the old location is absent.
+To use the new bundle with an intentionally customized config, select it
+explicitly with `OSS_CAD_SUITE_ROOT`. If you customized managed workspace
+files, merge the relevant candidate files before creating new Mega projects.
