@@ -43,7 +43,6 @@ if (-not (Test-Path -LiteralPath $ConfigPath)) {
 $Config = Import-PowerShellDataFile -LiteralPath $ConfigPath
 $BuildDir = Join-Path $ProjectRoot 'build'
 $script:VerilatorExecutable = 'verilator'
-$script:YosysStartupArguments = @()
 $script:VerilatorWarningArguments = @()
 
 function Write-Usage {
@@ -155,9 +154,7 @@ function Initialize-Toolchain {
     New-Item -ItemType Directory -Force -Path $fpgaTemp | Out-Null
     $env:TEMP = $fpgaTemp
     $env:TMP = $fpgaTemp
-    # The October Windows bundle's ABC asserts when ingesting XAIGER2 timing
-    # boxes. Use the supported XAIGER1 exchange format with the same ABC9 flow.
-    $script:YosysStartupArguments = @('-p', 'scratchpad -set abc9.xaiger 1')
+
 }
 
 function Invoke-NativeTool {
@@ -166,9 +163,6 @@ function Invoke-NativeTool {
         [Parameter()] [string[]] $ArgumentList = @()
     )
 
-    if ($Executable -eq 'yosys') {
-        $ArgumentList = $script:YosysStartupArguments + $ArgumentList
-    }
     $displayArgs = $ArgumentList | ForEach-Object {
         if ($_ -match '\s') { '"' + $_ + '"' } else { $_ }
     }
@@ -177,6 +171,20 @@ function Invoke-NativeTool {
     if ($LASTEXITCODE -ne 0) {
         throw "$Executable failed with exit code $LASTEXITCODE."
     }
+}
+
+function Invoke-YosysScript {
+    param([string] $Script, [string] $Log)
+    $arguments = @('-q', '-l', $Log)
+    if ($script:OnWindows) {
+        # The October Windows ABC asserts on XAIGER2 timing boxes. Run the
+        # initialization and script in one command, because Yosys runs -s
+        # scripts before its -p commands regardless of argument order.
+        $arguments += @('-p', "scratchpad -set abc9.xaiger 1; script $Script")
+    } else {
+        $arguments += @('-s', $Script)
+    }
+    Invoke-NativeTool 'yosys' $arguments
 }
 
 function Get-ProjectBuildBackend {
@@ -258,7 +266,7 @@ function Invoke-YosysSynthesis {
         $yosysScript + [Environment]::NewLine,
         [Text.UTF8Encoding]::new($false)
     )
-    Invoke-NativeTool 'yosys' @('-q', '-l', 'build/yosys.log', '-s', 'build/synth.ys')
+    Invoke-YosysScript 'build/synth.ys' 'build/yosys.log'
 }
 
 function Invoke-GowinEdaBuild {
@@ -486,7 +494,7 @@ function Invoke-AnalyzerBuild {
         throw "Constraint file is missing: $constraintPath"
     }
 
-    Invoke-NativeTool 'yosys' @('-q', '-l', 'build/analyzer/yosys.log', '-s', 'build/analyzer/synth.ys')
+    Invoke-YosysScript 'build/analyzer/synth.ys' 'build/analyzer/yosys.log'
     Invoke-NativeTool 'nextpnr-himbaechel' @(
         '--json', 'build/analyzer/top.json',
         '--write', 'build/analyzer/top_pnr.json',
@@ -522,7 +530,7 @@ function Invoke-Experiment {
     }
     $experimentDirectory = Join-Path $BuildDir 'experiment'
     New-Item -ItemType Directory -Force -Path $experimentDirectory | Out-Null
-    Invoke-NativeTool 'yosys' @('-q', '-l', 'build/experiment/yosys.log', '-s', 'build/experiment/synth.ys')
+    Invoke-YosysScript 'build/experiment/synth.ys' 'build/experiment/yosys.log'
     $pnrArguments = @(
         '--json', 'build/experiment/top.json',
         '--write', 'build/experiment/top_pnr.json',
