@@ -1,19 +1,39 @@
-name: Tang Mega legacy PowerShell probe
+name: Tang Mega guided installer diagnostics
 on:
   push:
     branches: [tang-mega-windows-probe]
 permissions:
   contents: read
+  actions: read
 jobs:
-  setup:
+  diagnose:
     runs-on: windows-2022
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v7
-      - name: Run the guided installer's Windows PowerShell entry point
-        shell: powershell
+      - uses: actions/download-artifact@v7
+        with:
+          artifact-ids: 15945734817
+          run-id: 47550475135
+          github-token: ${{ github.token }}
+      - name: Read the dependency error from the installed workspace
+        shell: pwsh
         run: |
-          Write-Host "PowerShell: $($PSVersionTable.PSVersion)"
-          ./scripts/setup-toolchain.ps1 -SkipVsCodeExtension
-          ./fpga.ps1 sim -Project projects/03_uart_terminal
-          ./fpga.ps1 build -Project projects/03_uart_terminal
+          $candidate = (Get-ChildItem -Recurse -Filter TangPrimerFPGAStudio-Setup-3.6.3.exe).FullName
+          $log = Join-Path $env:RUNNER_TEMP 'guided-install.log'
+          $process = Start-Process $candidate -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/TASKS="desktopicon,toolchain"', ('/LOG="{0}"' -f $log)) -PassThru
+          try {
+            for ($attempt = 0; $attempt -lt 36; $attempt++) {
+              if ($process.HasExited -or (Test-Path $log) -and (Select-String -Quiet -Path $log -Pattern 'dependency installation returned error code')) { break }
+              Start-Sleep 2
+            }
+            Get-Content $log -Tail 16
+            $workspace = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Tang Primer FPGA Studio'
+            Push-Location $workspace
+            try {
+              $setup = Join-Path $workspace 'scripts/setup-toolchain.ps1'
+              & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $setup -SkipVsCodeExtension
+              exit $LASTEXITCODE
+            } finally { Pop-Location }
+          } finally {
+            if (!$process.HasExited) { Stop-Process -Id $process.Id -Force }
+          }
