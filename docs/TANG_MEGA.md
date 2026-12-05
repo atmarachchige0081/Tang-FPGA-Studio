@@ -128,6 +128,11 @@ Local software tests ran on Debian 13 x86-64. Versions were Yosys
 invokes `synth_gowin -family gw5a`, nextpnr `--device <ordering part>
 --vopt family=<revision device> --freq 50`, and `gowin_pack -d <revision device>`.
 
+The October Windows ABC executable reads the test design but asserts
+`firstIn+i < p->nCos` in `timBox.c` when Yosys sends XAIGER2 timing boxes.
+Studio requests XAIGER1 on Windows while keeping ABC9 mapping. The Ubuntu
+runner keeps the bundle default.
+
 | Target | Simulation | Synthesis | Placement, routing and FS packing | Physical JTAG/SRAM/UART/flash |
 | --- | --- | --- | --- | --- |
 | Mega 60K Dock B | Pass | Pass | Pass at 50 MHz | Pending |

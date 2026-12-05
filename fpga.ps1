@@ -153,13 +153,11 @@ function Initialize-Toolchain {
     # cannot reliably parse.
     $fpgaTemp = Join-Path $toolBase "tmp\project-$projectHash"
     New-Item -ItemType Directory -Force -Path $fpgaTemp | Out-Null
-    # ABC reads its script paths using forward slashes even on Windows.
-    $env:TEMP = $fpgaTemp.Replace('\', '/')
-    $env:TMP = $env:TEMP
-    $abc = Join-Path $toolchainRoot 'bin/yosys-abc.exe'
-    if (Test-Path -LiteralPath $abc -PathType Leaf) {
-        $script:YosysStartupArguments = @('-p', ('scratchpad -set abc.exe "{0}"' -f $abc.Replace('\', '/')))
-    }
+    $env:TEMP = $fpgaTemp
+    $env:TMP = $fpgaTemp
+    # The October Windows bundle's ABC asserts when ingesting XAIGER2 timing
+    # boxes. Use the supported XAIGER1 exchange format with the same ABC9 flow.
+    $script:YosysStartupArguments = @('-p', 'scratchpad -set abc9.xaiger 1')
 }
 
 function Invoke-NativeTool {
@@ -168,13 +166,13 @@ function Invoke-NativeTool {
         [Parameter()] [string[]] $ArgumentList = @()
     )
 
+    if ($Executable -eq 'yosys') {
+        $ArgumentList = $script:YosysStartupArguments + $ArgumentList
+    }
     $displayArgs = $ArgumentList | ForEach-Object {
         if ($_ -match '\s') { '"' + $_ + '"' } else { $_ }
     }
     Write-Host ("> {0} {1}" -f $Executable, ($displayArgs -join ' ')) -ForegroundColor DarkGray
-    if ($Executable -eq 'yosys') {
-        $ArgumentList = $script:YosysStartupArguments + $ArgumentList
-    }
     & $Executable @ArgumentList
     if ($LASTEXITCODE -ne 0) {
         throw "$Executable failed with exit code $LASTEXITCODE."

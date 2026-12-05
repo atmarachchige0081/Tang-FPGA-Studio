@@ -8,6 +8,7 @@ on:
       - '.github/workflows/windows-installer-validation.yml'
       - 'scripts/test-windows-full-installer.ps1'
       - 'scripts/setup-toolchain.ps1'
+      - 'fpga.ps1'
       - 'studio/**'
       - 'boards/gowin/tang_mega_*/**'
 
@@ -55,6 +56,7 @@ jobs:
           ./installer-validation/build-installer.ps1 -Version $version -SkipInnoInstall -NativeBinary (Join-Path $env:GITHUB_WORKSPACE 'studio/src-tauri/target/release/fpga-studio.exe')
           ./installer-validation/test-installer.ps1 -Version $version
       - name: Install complete package, verify tools and workspace, then uninstall
+        timeout-minutes: 12
         shell: pwsh
         run: ./scripts/test-windows-full-installer.ps1 -InstallerRoot (Join-Path $env:GITHUB_WORKSPACE 'installer-validation') -InstallToolchain
       - uses: actions/upload-artifact@v6
