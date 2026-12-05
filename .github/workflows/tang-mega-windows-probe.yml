@@ -1,0 +1,19 @@
+name: Tang Mega legacy PowerShell probe
+on:
+  push:
+    branches: [tang-mega-windows-probe]
+permissions:
+  contents: read
+jobs:
+  setup:
+    runs-on: windows-2022
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run the guided installer's Windows PowerShell entry point
+        shell: powershell
+        run: |
+          Write-Host "PowerShell: $($PSVersionTable.PSVersion)"
+          ./scripts/setup-toolchain.ps1 -SkipVsCodeExtension
+          ./fpga.ps1 sim -Project projects/03_uart_terminal
+          ./fpga.ps1 build -Project projects/03_uart_terminal
