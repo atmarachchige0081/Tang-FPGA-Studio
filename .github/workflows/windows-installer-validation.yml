@@ -8,7 +8,7 @@ on:
       - '.github/workflows/windows-installer-validation.yml'
       - 'scripts/test-windows-full-installer.ps1'
       - 'scripts/setup-toolchain.ps1'
-      - 'studio/package.json'
+      - 'studio/**'
       - 'boards/gowin/tang_mega_*/**'
 
 permissions:

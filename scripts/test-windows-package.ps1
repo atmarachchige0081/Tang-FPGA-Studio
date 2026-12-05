@@ -55,6 +55,22 @@ try {
             }
         }
         $result.packagedMegaProfiles = $starter.supportedBoards
+
+        $configPath = Join-Path $workspace 'fpga.config.psd1'
+        $currentConfig = Get-Content -LiteralPath $configPath -Raw
+        $oldConfig = $currentConfig.Replace('2026-10-03', '2026-07-26')
+        [IO.File]::WriteAllText($configPath, $oldConfig)
+        $project = Join-Path $workspace 'projects/upgrade-evidence'
+        New-Item -ItemType Directory -Force -Path $project | Out-Null
+        $marker = Join-Path $project 'rtl.sv'
+        [IO.File]::WriteAllText($marker, '// preserved project source')
+        $process = Start-Process -FilePath $application -ArgumentList '--smoke-test' -WorkingDirectory $destination -PassThru -Wait
+        if ($process.ExitCode -ne 0) { throw "Installed workspace upgrade exited $($process.ExitCode)." }
+        if ((Get-Content -LiteralPath $configPath -Raw) -ne $currentConfig -or
+            (Get-Content -LiteralPath $marker -Raw) -ne '// preserved project source') {
+            throw 'The packaged app did not refresh the old stock config while preserving project files.'
+        }
+        $result.installedUpgrade = 'passed'
     } finally {
         $env:LOCALAPPDATA = $previousLocalData
         if ($null -eq $previousWorkspace) { Remove-Item Env:FPGA_STUDIO_WORKSPACE -ErrorAction SilentlyContinue }

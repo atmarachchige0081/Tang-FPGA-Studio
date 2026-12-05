@@ -47,6 +47,7 @@ describe("configurable project and navigation UI", () => {
 
   it("keeps the two 138K silicon targets selectable when their ordering part matches", async () => {
     const [primer] = await bridge.boards("Browser preview");
+    if (!primer) throw new Error("Missing browser preview board fixture");
     const device = "GW5AST-LV138PG484AC1/I0";
     const boards = vi.spyOn(bridge, "boards").mockResolvedValue([
       primer,
