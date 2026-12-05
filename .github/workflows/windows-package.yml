@@ -6,17 +6,41 @@ on:
     paths:
       - 'studio/**'
       - 'scripts/test-windows-package.ps1'
+      - 'scripts/test-board-profiles.ps1'
+      - 'scripts/setup-toolchain.ps1'
+      - 'fpga.ps1'
       - '.github/workflows/windows-package.yml'
   push:
     paths:
       - 'studio/**'
       - 'scripts/test-windows-package.ps1'
+      - 'scripts/test-board-profiles.ps1'
+      - 'scripts/setup-toolchain.ps1'
+      - 'fpga.ps1'
       - '.github/workflows/windows-package.yml'
 
 permissions:
   contents: read
 
 jobs:
+  fpga:
+    name: Windows FPGA toolchain
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Verify the pinned Windows FPGA tools and starter builds
+        shell: pwsh
+        run: |
+          ./scripts/setup-toolchain.ps1 -SkipVsCodeExtension
+          ./scripts/test-board-profiles.ps1 -KeepArtifacts
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: windows-fpga-toolchain-evidence
+          path: .fpga-studio/board-smoke/
+          include-hidden-files: true
+
   package:
     runs-on: windows-2022
     timeout-minutes: 45
@@ -46,11 +70,6 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
           exit $LASTEXITCODE
-      - name: Verify the pinned Windows FPGA tools and starter builds
-        shell: pwsh
-        run: |
-          ./scripts/setup-toolchain.ps1 -SkipVsCodeExtension
-          ./scripts/test-board-profiles.ps1 -KeepArtifacts
       - name: Build production NSIS package with MSVC
         working-directory: studio
         run: npm run desktop:build
@@ -64,4 +83,3 @@ jobs:
           path: |
             studio/src-tauri/target/release/bundle/nsis/*.exe
             build/windows-evidence/
-            .fpga-studio/board-smoke/

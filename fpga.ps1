@@ -43,6 +43,7 @@ if (-not (Test-Path -LiteralPath $ConfigPath)) {
 $Config = Import-PowerShellDataFile -LiteralPath $ConfigPath
 $BuildDir = Join-Path $ProjectRoot 'build'
 $script:VerilatorExecutable = 'verilator'
+$script:YosysStartupArguments = @()
 $script:VerilatorWarningArguments = @()
 
 function Write-Usage {
@@ -152,8 +153,13 @@ function Initialize-Toolchain {
     # cannot reliably parse.
     $fpgaTemp = Join-Path $toolBase "tmp\project-$projectHash"
     New-Item -ItemType Directory -Force -Path $fpgaTemp | Out-Null
-    $env:TEMP = $fpgaTemp
-    $env:TMP = $fpgaTemp
+    # ABC reads its script paths using forward slashes even on Windows.
+    $env:TEMP = $fpgaTemp.Replace('\', '/')
+    $env:TMP = $env:TEMP
+    $abc = Join-Path $toolchainRoot 'bin/yosys-abc.exe'
+    if (Test-Path -LiteralPath $abc -PathType Leaf) {
+        $script:YosysStartupArguments = @('-p', ('scratchpad -set abc.exe "{0}"' -f $abc.Replace('\', '/')))
+    }
 }
 
 function Invoke-NativeTool {
@@ -166,6 +172,9 @@ function Invoke-NativeTool {
         if ($_ -match '\s') { '"' + $_ + '"' } else { $_ }
     }
     Write-Host ("> {0} {1}" -f $Executable, ($displayArgs -join ' ')) -ForegroundColor DarkGray
+    if ($Executable -eq 'yosys') {
+        $ArgumentList = $script:YosysStartupArguments + $ArgumentList
+    }
     & $Executable @ArgumentList
     if ($LASTEXITCODE -ne 0) {
         throw "$Executable failed with exit code $LASTEXITCODE."

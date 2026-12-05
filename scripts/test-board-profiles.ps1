@@ -104,7 +104,13 @@ try {
                         if ($LASTEXITCODE -ne 0) { throw ($simulation -join [Environment]::NewLine) }
                     }
                     $lines = @(& $ShellExecutable -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Root 'fpga.ps1') build -Project $Project 2>&1)
-                    if ($LASTEXITCODE -ne 0) { throw ($lines -join [Environment]::NewLine) }
+                    if ($LASTEXITCODE -ne 0) {
+                        $synthesisLog = Join-Path (Join-Path $Root $Project) 'build/yosys.log'
+                        if (Test-Path -LiteralPath $synthesisLog -PathType Leaf) {
+                            $lines += Get-Content -LiteralPath $synthesisLog -Tail 30
+                        }
+                        throw ($lines -join [Environment]::NewLine)
+                    }
                     [pscustomobject]@{ Board=$Id; Success=$true; Message=($lines | Select-Object -Last 1) }
                 } catch {
                     [pscustomobject]@{ Board=$Id; Success=$false; Message=$_.Exception.Message }
