@@ -234,7 +234,7 @@ mod tests {
                 .build
                 .as_ref()
                 .map(|build| build.backend.as_str()),
-            Some("gowin-eda")
+            Some("oss-cad-suite")
         );
 
         let console_138k = profiles

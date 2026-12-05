@@ -21,14 +21,14 @@ npm run desktop
 The prerequisite script explicitly uses sudo for system packages and configures
 Microsoft's signed APT repository if PowerShell 7 (`pwsh`) is missing on 22.04/24.04. On 26.04, where that feed does not yet publish PowerShell, it installs the pinned upstream 7.6.7 portable runtime after verifying its upstream SHA-256. FPGA
 commands share the maintained `fpga.ps1` runner with Windows. The Linux OSS CAD
-Suite archive is pinned to 2026-07-26 and its upstream SHA-256 is checked before
+Suite archive is pinned to 2026-10-03 and its upstream SHA-256 is checked before
 extraction. It includes Yosys, nextpnr-himbaechel, Apicula, Icarus, Verilator,
 GTKWave and openFPGALoader. No Windows executable is used on Linux.
 Ubuntu 26.04 renamed the WebDriver test package to `webkitgtk-webdriver`;
 22.04/24.04 use `webkit2gtk-driver`.
 
 The toolchain defaults to
-`${XDG_DATA_HOME:-$HOME/.local/share}/tang-fpga-studio/toolchains/2026-07-26/oss-cad-suite`.
+`${XDG_DATA_HOME:-$HOME/.local/share}/tang-fpga-studio/toolchains/2026-10-03/oss-cad-suite`.
 Set `OSS_CAD_SUITE_ROOT` for a different existing installation. If the install
 location is customized with `TANG_TOOLCHAIN_BASE`, also set `OSS_CAD_SUITE_ROOT`.
 Desktop launchers must inherit overrides; starting Studio from a terminal is a
@@ -129,10 +129,9 @@ runs real FPGA implementations. Both save screenshots and structured results.
 
 ## Features requiring external prerequisites
 
-- Console 60K still needs a compatible **Linux Gowin EDA** installation and any
-  required vendor license. Set `GOWIN_EDA_ROOT` to its installation directory.
-  This target's integrated open-source analyzer remains unsupported because the
-  pinned database lacks GW5AT-60B, as on Windows.
+- Mega 138K Rev B and existing projects using the vendor backend require
+  Linux Gowin EDA and a license for the selected device. Set `GOWIN_EDA_ROOT`
+  to the installation directory. See the [Tang Mega matrix](TANG_MEGA.md).
 - AI Assistant requires the official Codex CLI in PATH and the user's own local
   authentication. Automated provider fixtures test protocol behavior but do not
   establish successful authenticated service calls.

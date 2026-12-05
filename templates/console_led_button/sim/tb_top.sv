@@ -14,9 +14,9 @@ module tb_top;
         $dumpvars(0, tb_top);
 
         btn_n[1] = 1'b0;
-        repeat (2) @(posedge clk_50mhz);
+        repeat (2) @(negedge clk_50mhz);
         btn_n[1] = 1'b1;
-        repeat (5) @(posedge clk_50mhz);
+        repeat (5) @(negedge clk_50mhz);
         if (led_n[1] !== 1'b0) $fatal(1, "Blink counter did not advance");
 
         btn_n[0] = 1'b0;
@@ -28,7 +28,7 @@ module tb_top;
         #1;
         if (dut.counter !== '0) $fatal(1, "RESET button did not clear the counter");
 
-        $display("PASS: Tang Console buttons, reset, and LED behavior");
+        $display("PASS: 50 MHz starter buttons, reset, and LED behavior");
         $finish;
     end
 endmodule

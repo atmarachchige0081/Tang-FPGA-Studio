@@ -40,6 +40,21 @@ try {
         if ($process.ExitCode -ne 0) { throw "Installed native first-run smoke test exited $($process.ExitCode)." }
         $seeded = Join-Path $env:LOCALAPPDATA 'dev.fpgastudio.desktop\workspace\fpga.ps1'
         if (-not (Test-Path -LiteralPath $seeded -PathType Leaf)) { throw 'First launch did not create a writable per-user workspace.' }
+        $workspace = Split-Path -Parent $seeded
+        $catalog = Get-Content -LiteralPath (Join-Path $workspace 'templates/catalog.json') -Raw | ConvertFrom-Json
+        $starter = $catalog.templates | Where-Object { $_.id -eq 'mega_led_button' }
+        if ($starter.supportedBoards.Count -lt 6) { throw 'Packaged Mega starter catalog is incomplete.' }
+        foreach ($id in $starter.supportedBoards) {
+            $package = Join-Path $workspace "boards/gowin/$id"
+            $profile = Get-Content -LiteralPath (Join-Path $package 'board.json') -Raw | ConvertFrom-Json
+            if ($profile.id -ne $id) { throw "Incorrect packaged Mega profile: $id" }
+            foreach ($constraint in ($profile.constraints + $profile.timingConstraints)) {
+                if (-not (Test-Path -LiteralPath (Join-Path $package $constraint) -PathType Leaf)) {
+                    throw "Missing packaged Mega constraint: $id/$constraint"
+                }
+            }
+        }
+        $result.packagedMegaProfiles = $starter.supportedBoards
     } finally {
         $env:LOCALAPPDATA = $previousLocalData
         if ($null -eq $previousWorkspace) { Remove-Item Env:FPGA_STUDIO_WORKSPACE -ErrorAction SilentlyContinue }

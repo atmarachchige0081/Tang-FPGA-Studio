@@ -23,13 +23,17 @@ const projectNameProblem = (name: string): string => {
 
 const defaultProjectLocation = (root: string): string => {
   if (!root || root === "Browser preview") return "projects";
-  return `${root.replace(/[\\/]$/, "")}\\projects`;
+  const separator = root.startsWith("/") ? "/" : "\\";
+  return `${root.replace(/[\\/]$/, "")}${separator}projects`;
 };
 
 const packagedPath = (path: string | undefined, fallback: string): string => {
   const name = path?.replaceAll("\\", "/").split("/").at(-1);
   return `constraints/${name || fallback}`;
 };
+
+// Gowin B and C silicon can share the same ordering part number.
+const targetKey = (board: BoardProfile) => `${board.vendor}/${board.family}/${board.device}`;
 
 export function ProjectWizard(): React.JSX.Element | null {
   const { projectWizardOpen, closeProjectWizard, root, setWorkspace, setBuild, setBoard } = useWorkbench();
@@ -38,7 +42,7 @@ export function ProjectWizard(): React.JSX.Element | null {
   const [mode, setMode] = useState<ProjectMode>(() => import.meta.env.DEV && new URLSearchParams(window.location.search).get("capture") === "custom-project" ? "custom" : "template");
   const [templateId, setTemplateId] = useState("serial_commands");
   const [boardId, setBoardId] = useState("tang_primer_20k");
-  const [targetDevice, setTargetDevice] = useState("GW2A-LV18PG256C8/I7");
+  const [targetId, setTargetId] = useState("Gowin/GW2A-18/GW2A-LV18PG256C8/I7");
   const [projectName, setProjectName] = useState("My FPGA Project");
   const [location, setLocation] = useState("");
   const [top, setTop] = useState("top");
@@ -57,7 +61,7 @@ export function ProjectWizard(): React.JSX.Element | null {
       setTemplates(templateItems);
       setBoards(boardItems);
       if (templateItems[0] && !templateItems.some((item) => item.id === templateId)) setTemplateId(templateItems[0].id);
-      if (boardItems[0] && !boardItems.some((item) => item.device === targetDevice)) setTargetDevice(boardItems[0].device);
+      if (boardItems[0] && !boardItems.some((item) => targetKey(item) === targetId)) setTargetId(targetKey(boardItems[0]));
     }).catch((reason: unknown) => { if (!disposed) setError(reason instanceof Error ? reason.message : String(reason)); });
     return () => { disposed = true; };
   }, [projectWizardOpen, root]);
@@ -67,12 +71,12 @@ export function ProjectWizard(): React.JSX.Element | null {
   }, [projectWizardOpen, root]);
 
   const selectedTemplate = useMemo(() => templates.find((item) => item.id === templateId), [templates, templateId]);
-  const targets = useMemo(() => boards.filter((board, index) => boards.findIndex((candidate) => candidate.device === board.device) === index), [boards]);
+  const targets = useMemo(() => boards.filter((board, index) => boards.findIndex((candidate) => targetKey(candidate) === targetKey(board)) === index), [boards]);
   const compatibleBoards = useMemo(() => {
-    if (mode === "custom") return boards.filter((board) => board.device === targetDevice);
+    if (mode === "custom") return boards.filter((board) => targetKey(board) === targetId);
     const supported = selectedTemplate?.supportedBoards?.length ? selectedTemplate.supportedBoards : ["tang_primer_20k"];
     return boards.filter((board) => supported.includes(board.id));
-  }, [boards, mode, selectedTemplate, targetDevice]);
+  }, [boards, mode, selectedTemplate, targetId]);
   const selectedBoard = compatibleBoards.find((board) => board.id === boardId) ?? compatibleBoards[0];
   const selectedTarget = selectedBoard ? fpgaTargetFromBoard(selectedBoard) : null;
   const nameProblem = projectNameProblem(projectName);
@@ -154,7 +158,7 @@ export function ProjectWizard(): React.JSX.Element | null {
             <div className="wizard-pane-title"><strong>{mode === "template" ? "Choose a starter" : "FPGA target"}</strong></div>
             <div className="template-grid">{mode === "template" ? templates.map((template) => <button type="button" className={`template-card ${template.id === templateId ? "selected" : ""}`} key={template.id} onClick={() => setTemplateId(template.id)}><span className="template-check">{template.id === templateId && <Check size={11}/>}</span><span className="template-category">{template.category}</span><strong>{template.name}</strong><p>{template.description}</p><span className="template-meta">{template.level} · {template.hardwareReady ? "hardware ready" : "simulation first"}</span></button>) : targets.map((board) => {
               const target = fpgaTargetFromBoard(board);
-              return <button type="button" className={`template-card target-card ${board.device === targetDevice ? "selected" : ""}`} key={board.device} onClick={() => setTargetDevice(board.device)}><Cpu size={15}/><span className="template-category">{target.vendor}</span><strong>{target.family}</strong><p>{target.device}</p><span className="template-meta">{target.package} · {target.speedGrade}</span></button>;
+              return <button type="button" className={`template-card target-card ${targetKey(board) === targetId ? "selected" : ""}`} key={targetKey(board)} onClick={() => setTargetId(targetKey(board))}><Cpu size={15}/><span className="template-category">{target.vendor}</span><strong>{target.family}</strong><p>{target.device}</p><span className="template-meta">{target.package} · {target.speedGrade}</span></button>;
             })}{!templates.length && !error && <div className="wizard-loading"><LoaderCircle className="spin" size={18}/> Loading registered project packages...</div>}</div>
           </section>
           <section className="wizard-pane project-options">
@@ -162,6 +166,7 @@ export function ProjectWizard(): React.JSX.Element | null {
             <label className="field-label">Project name<input className={!nameValid ? "invalid" : ""} value={projectName} maxLength={80} onChange={(event) => setProjectName(event.target.value)} placeholder="My UART Controller"/>{nameProblem && <small className="field-error">{nameProblem}</small>}</label>
             <label className="field-label">Save location<div className="location-picker"><input value={location} readOnly title={location}/><button type="button" className="secondary-button" onClick={() => void chooseLocation()} disabled={loading}><FolderOpen size={14}/> Browse…</button></div></label>
             <label className="field-label board-select">Physical board<select value={selectedBoard?.id ?? ""} onChange={(event) => setBoardId(event.target.value)}>{compatibleBoards.map((board) => <option key={board.id} value={board.id}>{board.name}</option>)}</select></label>
+            {selectedBoard?.build?.backend === "gowin-eda" && <p>Build requires Gowin EDA and access to its `gw_sh` tool.</p>}
             {mode === "custom" && selectedBoard && selectedTarget ? <div className="custom-project-fields">
               <div className="target-properties"><div><span>FPGA vendor</span><strong>{selectedTarget.vendor}</strong></div><div><span>Device</span><code title={selectedTarget.device}>{selectedTarget.device}</code></div><div><span>Package / speed</span><strong>{selectedTarget.package} · {selectedTarget.speedGrade}</strong></div><div><span>Toolchain</span><strong>{selectedBoard.build?.backend ?? "oss-cad-suite"}</strong></div><div><span>Programmer</span><strong>{selectedBoard.programmer.backend} / {selectedBoard.programmer.board}</strong></div></div>
               <div className="custom-field-grid"><label className="field-label">Top module<input value={top} onChange={(event) => setTop(event.target.value)} className={!validIdentifier.test(top) ? "invalid" : ""}/></label><label className="field-label">Timing target (MHz)<input type="number" min="0.1" max="1000" step="0.1" value={clockMhz} onChange={(event) => setClockMhz(event.target.value)}/></label></div>

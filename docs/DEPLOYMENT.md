@@ -21,8 +21,8 @@ Requirements:
   the Tauri installer when necessary).
 - A supported Tang Nano, Tang Primer, or Tang Console board package; the Primer 20K Dock is
   the maintained hardware/JTAG/UART acceptance target.
-- The pinned OSS CAD Suite installed by `./fpga.ps1 setup`. Tang Console 60K
-  builds additionally require Gowin EDA Education 1.9.11.03 or newer.
+- The pinned OSS CAD Suite installed by `./fpga.ps1 setup`. Some
+  [Mega Rev B targets](TANG_MEGA.md) additionally require Gowin EDA.
 
 Installed users launch **Tang FPGA Studio** from the Desktop or Start menu and
 do not need Python, Node.js, or Rust. Source contributors need current Node.js

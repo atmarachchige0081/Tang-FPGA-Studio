@@ -1,6 +1,6 @@
 @{
-    ToolchainVersion = '2026-07-26'
-    ToolchainRoot    = 'C:\fpga-tools\2026-07-26\oss-cad-suite'
+    ToolchainVersion = '2026-10-03'
+    ToolchainRoot    = 'C:\fpga-tools\2026-10-03\oss-cad-suite'
 
     Top              = 'top'
     Device           = 'GW2A-LV18PG256C8/I7'

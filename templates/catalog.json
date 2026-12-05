@@ -25,6 +25,31 @@
       "tags": ["console", "led", "button", "reset", "counter"]
     },
     {
+      "id": "mega_led_button",
+      "name": "Tang Mega LED and buttons",
+      "description": "Blink an LED and check the active-low buttons with a self-checking simulation. The 60K and 138K Docks use an LED PMOD.",
+      "level": "Beginner",
+      "category": "Fundamentals",
+      "base": "projects/_template",
+      "overlay": "templates/console_led_button",
+      "hardwareReady": true,
+      "supportedBoards": [
+        "tang_mega_60k_dock",
+        "tang_mega_138k_dock_b",
+        "tang_mega_138k_dock_b_c2",
+        "tang_mega_138k_dock_c",
+        "tang_mega_138k_pro_b",
+        "tang_mega_138k_pro_b_es"
+      ],
+      "tags": [
+        "mega",
+        "led",
+        "button",
+        "reset",
+        "counter"
+      ]
+    },
+    {
       "id": "uart_terminal",
       "name": "UART terminal",
       "description": "Verified 115200-baud TX/RX with greeting, echo, terminal workflow, and loopback simulation.",

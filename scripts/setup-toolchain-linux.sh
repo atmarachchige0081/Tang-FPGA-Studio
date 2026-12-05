@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# Ubuntu 22.04+ x86_64. Hash published with the upstream 2026-07-26 release.
+# Ubuntu 22.04+ x86_64. Hash published with the upstream 2026-10-03 release.
 [[ $(uname -m) == x86_64 ]] || { echo 'Linux toolchain currently supports x86_64 only.' >&2; exit 1; }
-version=2026-07-26
-asset=oss-cad-suite-linux-x64-20260726.tgz
-sha256=38496835b9c57ffdf8b057c6e2dcd23d2fa0bb043dc49ac13d1296872c81714e
+version=2026-10-03
+asset=oss-cad-suite-linux-x64-20261003.tgz
+sha256=41b1e1c669efe199ac6e3969b067b84622c365871b4bc09e6b9357ea2f001dcc
 base=${TANG_TOOLCHAIN_BASE:-${XDG_DATA_HOME:-$HOME/.local/share}/tang-fpga-studio/toolchains}
 cache=${XDG_CACHE_HOME:-$HOME/.cache}/tang-fpga-studio
 mkdir -p "$base/$version" "$cache"

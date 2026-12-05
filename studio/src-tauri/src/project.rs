@@ -546,12 +546,15 @@ fn project_target(root: &Path, name: &str, location: &str) -> Result<(PathBuf, S
 }
 
 fn fpga_target(profile: &crate::models::BoardProfile) -> FpgaTarget {
-    let package_pattern = Regex::new(r"(?:PG|QN|UG|BG|CS|FN)\d+").expect("package regex");
+    let package_pattern = Regex::new(r"(?:FPG|PG|QN|UG|BG|CS|FN)\d+").expect("package regex");
     let speed_pattern = Regex::new(r"[CI]\d").expect("speed regex");
     let (package, speed_grade) = package_pattern
         .find(&profile.device)
         .map(|value| {
             let suffix = &profile.device[value.end()..];
+            if suffix == "AES" {
+                return (format!("{}A", value.as_str()), "ES".into());
+            }
             let split = speed_pattern.find(suffix).and_then(|speed| {
                 suffix[..speed.start()]
                     .chars()
@@ -863,7 +866,18 @@ fn configure_board(root: &Path, target: &Path, board_id: &str) -> Result<(), Str
         .and_then(|name| name.to_str())
         .map(|name| format!("constraints/{name}"))
         .unwrap_or_default();
+    let flash_policy = if profile.capabilities.is_empty()
+        || profile
+            .capabilities
+            .iter()
+            .any(|capability| capability == "flash")
+    {
+        "enabled"
+    } else {
+        "sram-only"
+    };
     for (key, value) in [
+        ("FlashPolicy", flash_policy),
         ("Device", profile.device.as_str()),
         ("Family", profile.family.as_str()),
         ("YosysFamily", yosys_family),
@@ -1936,7 +1950,7 @@ mod tests {
                 "tang_console_60k",
                 "GW5AT-LV60PG484AC1/I0",
                 "GW5AT-60B",
-                "gowin-eda",
+                "oss-cad-suite",
                 "tang_console_60k.cst",
                 "tang_console_60k.sdc",
                 "tangconsole",
@@ -1976,6 +1990,110 @@ mod tests {
             assert!(!target.join("constraints/old.cst").exists());
             fs::remove_dir_all(target).unwrap();
         }
+    }
+
+    #[test]
+    fn mega_projects_preserve_the_exact_part_and_revision() {
+        let repository = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let root = std::env::temp_dir().join(format!("fpga-mega-test-{}", uuid::Uuid::new_v4()));
+        fs::create_dir_all(root.join("projects")).unwrap();
+        for path in ["boards", "templates", "projects/_template"] {
+            fs::create_dir_all(root.join(path)).unwrap();
+            copy_template_tree(&repository.join(path), &root.join(path)).unwrap();
+        }
+        fs::copy(repository.join("fpga.ps1"), root.join("fpga.ps1")).unwrap();
+
+        for (board, family, part, package, speed, code, backend) in [
+            (
+                "tang_mega_60k_dock",
+                "GW5AT-60B",
+                "GW5AT-LV60PG484AC1/I0",
+                "PG484A",
+                "C1/I0",
+                "gw5at60b-002",
+                "oss-cad-suite",
+            ),
+            (
+                "tang_mega_138k_dock_b",
+                "GW5AST-138B",
+                "GW5AST-LV138PG484AC1/I0",
+                "PG484A",
+                "C1/I0",
+                "gw5ast138b-011",
+                "gowin-eda",
+            ),
+            (
+                "tang_mega_138k_dock_b_c2",
+                "GW5AST-138B",
+                "GW5AST-LV138PG484AC2/I1",
+                "PG484A",
+                "C2/I1",
+                "gw5ast138b-010",
+                "gowin-eda",
+            ),
+            (
+                "tang_mega_138k_dock_c",
+                "GW5AST-138C",
+                "GW5AST-LV138PG484AC1/I0",
+                "PG484A",
+                "C1/I0",
+                "gw5ast138c-007",
+                "oss-cad-suite",
+            ),
+            (
+                "tang_mega_138k_pro_b",
+                "GW5AST-138B",
+                "GW5AST-LV138FPG676AC1/I0",
+                "FPG676A",
+                "C1/I0",
+                "gw5ast138b-007",
+                "gowin-eda",
+            ),
+            (
+                "tang_mega_138k_pro_b_es",
+                "GW5AST-138B",
+                "GW5AST-LV138FPG676AES",
+                "FPG676A",
+                "ES",
+                "gw5ast138b-002",
+                "gowin-eda",
+            ),
+        ] {
+            let workspace = root.to_str().unwrap();
+            create_project(workspace, board, "", "mega_led_button", "", board).unwrap();
+            let project = root.join("projects").join(board);
+            let config = fs::read_to_string(project.join("fpga.config.psd1")).unwrap();
+            for (key, value) in [
+                ("Device", part),
+                ("Family", family),
+                ("GowinDeviceCode", code),
+                ("BuildBackend", backend),
+                ("FlashPolicy", "sram-only"),
+            ] {
+                assert!(
+                    regex::Regex::new(&format!(r"(?m)^\s*{key}\s*=\s*'{}'", regex::escape(value)))
+                        .unwrap()
+                        .is_match(&config),
+                    "incorrect {key} for {board}"
+                );
+            }
+            let target = crate::boards::active(workspace, &format!("projects/{board}")).unwrap();
+            assert_eq!(target.id, board);
+            assert_eq!(target.family, family);
+            let manifest: serde_json::Value =
+                serde_json::from_slice(&fs::read(project.join("fpga.project.json")).unwrap())
+                    .unwrap();
+            assert_eq!(manifest["target"]["package"], package);
+            assert_eq!(manifest["target"]["speedGrade"], speed);
+            for extension in ["cst", "sdc"] {
+                let relative = format!("constraints/{board}.{extension}");
+                assert_eq!(
+                    fs::read(project.join(&relative)).unwrap(),
+                    fs::read(repository.join("boards/gowin").join(board).join(relative)).unwrap()
+                );
+            }
+        }
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

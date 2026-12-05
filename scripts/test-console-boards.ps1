@@ -110,8 +110,8 @@ function New-ConsoleProject {
     New-Item -ItemType Directory -Force -Path (Join-Path $directory 'rtl'), (Join-Path $directory 'constraints') | Out-Null
     $config = @"
 @{
-    ToolchainVersion = '2026-07-26'
-    ToolchainRoot = 'C:\fpga-tools\2026-07-26\oss-cad-suite'
+    ToolchainVersion = '2026-10-03'
+    ToolchainRoot = 'C:\fpga-tools\2026-10-03\oss-cad-suite'
     Top = 'top'
     Device = '$($Board.Device)'
     Family = '$($Board.Family)'

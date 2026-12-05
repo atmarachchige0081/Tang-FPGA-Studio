@@ -2,6 +2,16 @@
 
 All notable user-facing changes are recorded here.
 
+## Unreleased
+
+- Added candidate Tang Mega profiles and a self-checking LED/button starter.
+- Pinned matching October 3 OSS CAD Suite builds for Windows and Ubuntu.
+  New Tang Console 60K projects use the open-source flow.
+- Added revision-aware custom FPGA target selection and explicit Gowin EDA
+  requirements for Rev B 138K targets. See the [compatibility matrix](docs/TANG_MEGA.md)
+  for hardware and release gates.
+
+
 ## 3.6.2 — 2026-12-01
 
 - Fixed custom project creation for Tang Nano 20K and other registered boards whose package/speed text was split differently by the UI and backend. Studio now validates board identity and writes canonical target metadata from the registered board package.

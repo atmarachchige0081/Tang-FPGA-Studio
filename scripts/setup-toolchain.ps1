@@ -7,12 +7,12 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$Version = '2026-07-26'
-$AssetName = 'oss-cad-suite-windows-x64-20260726.exe'
+$Version = '2026-10-03'
+$AssetName = 'oss-cad-suite-windows-x64-20261003.tgz'
 $AssetUrl = "https://github.com/YosysHQ/oss-cad-suite-build/releases/download/$Version/$AssetName"
-$ExpectedSha256 = 'df275642362cd27f1cb90a7408818b6c2ed5292c974a754074d41c9250487ecc'
+$ExpectedSha256 = '259f18875cb308f61a540a2137c8b7a42f987500f42c156a5b8354287723c33a'
 $DownloadDir = Join-Path $InstallBase 'downloads'
-$Installer = Join-Path $DownloadDir $AssetName
+$Archive = Join-Path $DownloadDir $AssetName
 $VersionRoot = Join-Path $InstallBase $Version
 $ToolchainRoot = Join-Path $VersionRoot 'oss-cad-suite'
 $EnvironmentScript = Join-Path $ToolchainRoot 'environment.ps1'
@@ -26,9 +26,9 @@ if (Test-Path -LiteralPath $EnvironmentScript) {
 } else {
     New-Item -ItemType Directory -Force -Path $DownloadDir, $VersionRoot | Out-Null
 
-    $needsDownload = -not (Test-Path -LiteralPath $Installer)
+    $needsDownload = -not (Test-Path -LiteralPath $Archive)
     if (-not $needsDownload) {
-        $actualHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $Installer).Hash.ToLowerInvariant()
+        $actualHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $Archive).Hash.ToLowerInvariant()
         $needsDownload = $actualHash -ne $ExpectedSha256
     }
 
@@ -36,20 +36,21 @@ if (Test-Path -LiteralPath $EnvironmentScript) {
         Write-Host "Downloading $AssetName..."
         $curl = Get-Command 'curl.exe' -ErrorAction SilentlyContinue
         if ($curl) {
-            & $curl.Source '-L' '--fail' '--retry' '3' '--output' $Installer $AssetUrl
+            & $curl.Source '-L' '--fail' '--retry' '3' '--output' $Archive $AssetUrl
             if ($LASTEXITCODE -ne 0) { throw "curl failed with exit code $LASTEXITCODE" }
         } else {
-            Invoke-WebRequest -UseBasicParsing -Uri $AssetUrl -OutFile $Installer
+            Invoke-WebRequest -UseBasicParsing -Uri $AssetUrl -OutFile $Archive
         }
     }
 
-    $actualHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $Installer).Hash.ToLowerInvariant()
+    $actualHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $Archive).Hash.ToLowerInvariant()
     if ($actualHash -ne $ExpectedSha256) {
-        throw "Checksum mismatch for $Installer. Expected $ExpectedSha256, got $actualHash."
+        throw "Checksum mismatch for $Archive. Expected $ExpectedSha256, got $actualHash."
     }
 
     Write-Host "Extracting to $VersionRoot..."
-    & $Installer '-y' "-o$VersionRoot"
+    $tar = Get-Command 'tar.exe' -ErrorAction Stop
+    & $tar.Source '-xzf' $Archive '-C' $VersionRoot
     if ($LASTEXITCODE -ne 0) { throw "Extraction failed with exit code $LASTEXITCODE" }
     if (-not (Test-Path -LiteralPath $EnvironmentScript)) {
         throw "Extraction completed, but $EnvironmentScript was not created."

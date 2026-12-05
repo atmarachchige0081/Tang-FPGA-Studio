@@ -78,7 +78,7 @@ function Initialize-Toolchain {
     if (-not $script:OnWindows) {
         $toolchainRoot = if ($env:OSS_CAD_SUITE_ROOT) { $env:OSS_CAD_SUITE_ROOT } else {
             $dataHome = if ($env:XDG_DATA_HOME) { $env:XDG_DATA_HOME } else { Join-Path $HOME '.local/share' }
-            Join-Path $dataHome 'tang-fpga-studio/toolchains/2026-07-26/oss-cad-suite'
+            Join-Path $dataHome 'tang-fpga-studio/toolchains/2026-10-03/oss-cad-suite'
         }
         if (-not (Test-Path -LiteralPath (Join-Path $toolchainRoot 'bin/yosys') -PathType Leaf)) {
             throw "OSS CAD Suite is not installed at '$toolchainRoot'. Run 'pwsh -File ./fpga.ps1 setup'."
@@ -98,6 +98,10 @@ function Initialize-Toolchain {
     }
     $toolchainRoot = if ($env:OSS_CAD_SUITE_ROOT) {
         $env:OSS_CAD_SUITE_ROOT
+    } elseif ($Config.ToolchainRoot -eq 'C:\fpga-tools\2026-07-26\oss-cad-suite' -and
+              -not (Test-Path -LiteralPath (Join-Path $Config.ToolchainRoot 'environment.ps1'))) {
+        # Existing projects keep their explicit pin when it is still installed.
+        'C:\fpga-tools\2026-10-03\oss-cad-suite'
     } else {
         $Config.ToolchainRoot
     }
@@ -194,7 +198,7 @@ function Get-GowinShell {
     $shell = $candidates | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) } |
         Select-Object -First 1
     if (-not $shell) {
-        throw "Tang Console 60K builds require Gowin EDA Education 1.9.11.03 or newer because the pinned open-source device database does not include GW5AT-60B. Install Gowin EDA for your operating system, then set GOWIN_EDA_ROOT to the folder containing IDE/bin/gw_sh (Linux) or IDE/bin/gw_sh.exe (Windows). Lint and simulation remain available without Gowin EDA."
+        throw "Gowin EDA place-and-route for $($Config.Family) ($($Config.Device)) requires gw_sh and a license for that device. Install Gowin EDA and set GOWIN_EDA_ROOT to the folder containing IDE/bin/gw_sh (Linux) or IDE/bin/gw_sh.exe (Windows). Simulation uses OSS CAD Suite."
     }
     $shell
 }
@@ -463,7 +467,7 @@ function Assert-Bitstream {
 
 function Invoke-AnalyzerBuild {
     if ((Get-ProjectBuildBackend) -eq 'gowin-eda') {
-        throw 'The integrated Logic Analyzer place-and-route requires an OSS device database. GW5AT-60B is not present in the pinned database; use Gowin GAO for Tang Console 60K hardware capture.'
+        throw 'The integrated Logic Analyzer place-and-route requires an OSS device database. The selected target uses Gowin EDA. Use Gowin GAO for on-chip capture.'
     }
     $analyzerDirectory = Join-Path $BuildDir 'analyzer'
     $scriptPath = Join-Path $analyzerDirectory 'synth.ys'
@@ -544,6 +548,9 @@ function Invoke-Upload {
 }
 
 function Invoke-Flash {
+    if ($Config.ContainsKey('FlashPolicy') -and $Config.FlashPolicy -eq 'sram-only') {
+        throw 'Studio flash programming is pending verification for this board. Use Upload SRAM. See docs/TANG_MEGA.md for the documented vendor flash procedure.'
+    }
     if (-not $NoBuild) { Invoke-Build }
     Assert-Bitstream -Path $Config.Bitstream
     Invoke-NativeTool 'openFPGALoader' @('-b', $Config.ProgrammerBoard, '-f', '--verify', $Config.Bitstream)

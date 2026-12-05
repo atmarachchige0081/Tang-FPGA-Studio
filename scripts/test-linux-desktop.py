@@ -67,7 +67,7 @@ def main():
         # Isolate application data without hiding the caller's installed tools.
         # fpga.ps1 otherwise discovers them through XDG_DATA_HOME, which changes below.
         data_home = Path(env.get('XDG_DATA_HOME') or Path.home() / '.local/share')
-        env.setdefault('OSS_CAD_SUITE_ROOT', str(data_home / 'tang-fpga-studio/toolchains/2026-07-26/oss-cad-suite'))
+        env.setdefault('OSS_CAD_SUITE_ROOT', str(data_home / 'tang-fpga-studio/toolchains/2026-10-03/oss-cad-suite'))
         env['XDG_DATA_HOME'] = temporary + '/data'
         env['XDG_CONFIG_HOME'] = temporary + '/config'
         env['XDG_CACHE_HOME'] = temporary + '/cache'
@@ -258,23 +258,43 @@ def main():
                     (output / 'experiment-comparison.json').write_text(json.dumps(comparison, indent=2))
                     shutil.copyfile(Path(root, project, 'build/experiment/timing.json'), output / 'experiment-timing.json')
                     passed('Native optimization experiment, measured snapshots and comparison')
-                    console = invoke('create_project', {'root': root, 'name': 'Console 60K evidence', 'location': '', 'templateId': 'console_led_button', 'displayName': 'Console 60K evidence', 'boardId': 'tang_console_60k'})
-                    console_parameters = {'root': root, 'project': console['projectPath']}
-                    for action in ['lint', 'sim']:
-                        result = invoke('run_fpga_command', {**console_parameters, 'action': action, 'jobId': 'linux-console-' + action})
-                        assert result['success'], result
-                    # No proprietary EDA/license is supplied in CI; require a clear failure
-                    # after verified synthesis and vendor-project generation.
-                    result = invoke('run_fpga_command', {**console_parameters, 'action': 'build', 'jobId': 'linux-console-vendor'})
-                    vendor = Path(root, console['projectPath'], 'build/gowin')
-                    assert 'GW5AT-60B' in (vendor / 'studio.gprj').read_text()
-                    assert (vendor / 'build.tcl').is_file()
-                    if not os.environ.get('GOWIN_EDA_ROOT'):
-                        assert not result['success'], result
-                        passed('Console 60K lint, simulation, Yosys synthesis and Gowin project generation; vendor implementation requires Gowin EDA')
-                    else:
-                        assert result['success'], result
-                        passed('Console 60K Linux Gowin EDA implementation')
+                    starter_targets = [
+                        ('tang_console_60k', 'console_led_button', 'GW5AT-60B', None),
+                        ('tang_mega_60k_dock', 'mega_led_button', 'GW5AT-60B', None),
+                        ('tang_mega_138k_dock_c', 'mega_led_button', 'GW5AST-138C', None),
+                        ('tang_mega_138k_dock_b', 'mega_led_button', 'GW5AST-138B', 'gw5ast138b-011'),
+                        ('tang_mega_138k_pro_b', 'mega_led_button', 'GW5AST-138B', 'gw5ast138b-007'),
+                    ]
+                    for board_id, template_id, family, vendor_code in starter_targets:
+                        starter = invoke('create_project', {
+                            'root': root, 'name': board_id, 'location': '',
+                            'templateId': template_id, 'displayName': '', 'boardId': board_id,
+                        })
+                        starter_parameters = {'root': root, 'project': starter['projectPath']}
+                        invoke('open_project', starter_parameters)
+                        for action in ['lint', 'sim']:
+                            result = invoke('run_fpga_command', {
+                                **starter_parameters, 'action': action, 'jobId': board_id + '-' + action,
+                            })
+                            assert result['success'], result
+                        result = invoke('run_fpga_command', {
+                            **starter_parameters, 'action': 'build', 'jobId': board_id + '-build',
+                        })
+                        if vendor_code:
+                            vendor = Path(root, starter['projectPath'], 'build/gowin')
+                            project_xml = (vendor / 'studio.gprj').read_text()
+                            assert family in project_xml and vendor_code in project_xml
+                            assert (vendor / 'build.tcl').is_file()
+                            if os.environ.get('GOWIN_EDA_ROOT'):
+                                assert result['success'], result
+                            else:
+                                assert not result['success'], result
+                            passed(f'{board_id} simulation, synthesis and exact Gowin project generation')
+                        else:
+                            assert result['success'], result
+                            summary = invoke('read_build_summary', starter_parameters)
+                            assert summary['bitstreamBytes'] > 1024 and summary['timingMet'], summary
+                            passed(f'{board_id} packaged simulation and bitstream build', summary)
                     assert isinstance(invoke('list_serial_devices'), list)
                     passed('Native serial enumeration (no physical UART asserted)')
                     provider = invoke('ai_provider_status')

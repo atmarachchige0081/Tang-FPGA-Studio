@@ -1,9 +1,12 @@
-# Tang Console LED and button starter
+# 50 MHz LED and button starter
 
-This generated project is wired for either the Tang Console 60K or current
-C-revision Tang Console 138K. `rtl/top.sv` blinks one active-low LED, mirrors
-the USER button to the other, and uses the RESET button to clear the counter.
+One active-low LED blinks about every third of a second, the other lights
+while the user button is held, and the second button clears the blink counter.
+See the generated constraints and your board profile for the pin assignments.
+For the 60K and 138K Mega Docks, connect a 3.3 V common-anode LED PMOD to the
+left-edge PMOD connector. The Console and Mega 138K Pro use onboard LEDs.
 
-Run `./fpga.ps1 sim`, then `./fpga.ps1 build`. The 138K C-revision uses the
-pinned open-source toolchain. The 60K build checks for Gowin EDA and explains
-how to set `GOWIN_EDA_ROOT` if `gw_sh` is not on `PATH`.
+Run Simulation, Build, Detect JTAG, and Upload SRAM in Studio. The matching
+command-line tasks are `./fpga.ps1 sim`, `build`, `detect`, and `upload`.
+The selected profile determines whether Build needs Gowin EDA in addition to
+OSS CAD Suite.

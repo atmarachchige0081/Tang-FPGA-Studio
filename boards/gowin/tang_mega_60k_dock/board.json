@@ -1,0 +1,48 @@
+{
+  "$schema": "../../schema/board.schema.json",
+  "schemaVersion": 1,
+  "id": "tang_mega_60k_dock",
+  "name": "Sipeed Tang Mega 60K Dock (Rev B)",
+  "vendor": "Gowin",
+  "family": "GW5AT-60B",
+  "yosysFamily": "gw5a",
+  "device": "GW5AT-LV60PG484AC1/I0",
+  "build": {
+    "backend": "oss-cad-suite",
+    "deviceName": "GW5AT-60B",
+    "deviceCode": "gw5at60b-002",
+    "deviceVersion": "B"
+  },
+  "logicCells": 59904,
+  "clocks": [
+    {
+      "name": "clk_50mhz",
+      "frequencyHz": 50000000,
+      "pin": "V22",
+      "ioStandard": "LVCMOS33"
+    }
+  ],
+  "programmer": {
+    "backend": "openFPGALoader",
+    "board": "tangmega138k",
+    "transport": "bl616",
+    "jtagInterface": 0,
+    "uartInterface": 1,
+    "usbVid": "0403",
+    "usbPid": "6010"
+  },
+  "constraints": [
+    "constraints/tang_mega_60k_dock.cst"
+  ],
+  "timingConstraints": [
+    "constraints/tang_mega_60k_dock.sdc"
+  ],
+  "documentation": "PINOUT.md",
+  "capabilities": [
+    "jtag",
+    "sram",
+    "uart",
+    "leds",
+    "buttons"
+  ]
+}

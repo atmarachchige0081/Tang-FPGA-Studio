@@ -10,11 +10,9 @@ its constraints intentionally use `LVCMOS15`. The on-board BL616 presents the
 JTAG/programmer and UART interfaces; openFPGALoader uses board alias
 `tangconsole`.
 
-The pinned open-source nextpnr/Apicula database does not contain GW5AT-60B.
-Builds therefore use Gowin EDA Education 1.9.11.03 or newer through `gw_sh`.
-Set `GOWIN_EDA_ROOT` to the Gowin installation directory when it is not on
-`PATH`. Simulation, lint, programming, and the rest of Studio remain in the
-same workflow.
+New projects use the pinned open-source nextpnr/Apicula GW5AT-60B database.
+Existing projects configured for Gowin EDA still use their saved backend and
+can locate `gw_sh` through `GOWIN_EDA_ROOT`.
 
 See [PINOUT.md](PINOUT.md) for the verified carrier subset and guidance for
 adding PMOD, SD, HDMI, BL616, or memory signals without polluting the beginner

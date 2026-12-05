@@ -3,10 +3,12 @@ name: Complete Windows installer validation
 on:
   workflow_dispatch:
   push:
-    branches: [codex/windows-3.5.0-installer-validation]
+    branches: [codex/windows-3.5.0-installer-validation, tang-mega-issue-4]
     paths:
       - '.github/workflows/windows-installer-validation.yml'
       - 'scripts/test-windows-full-installer.ps1'
+      - 'scripts/setup-toolchain.ps1'
+      - 'boards/gowin/tang_mega_*/**'
 
 permissions:
   contents: read

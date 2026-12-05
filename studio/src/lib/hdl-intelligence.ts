@@ -28,9 +28,10 @@ export interface SymbolLocation {
 }
 
 function targetPackage(device: string): { package: string; speedGrade: string } {
-  const packageBase = /(?:PG|QN|UG|BG|CS|FN)\d+/.exec(device);
+  const packageBase = /(?:FPG|PG|QN|UG|BG|CS|FN)\d+/.exec(device);
   if (!packageBase) return { package: "registered-board-package", speedGrade: "profile-defined" };
   const suffix = device.slice(packageBase.index + packageBase[0].length);
+  if (suffix === "AES") return { package: `${packageBase[0]}A`, speedGrade: "ES" };
   const speed = /[CI]\d/.exec(suffix);
   const packageSuffix = speed && /^[A-Z]*$/.test(suffix.slice(0, speed.index)) ? speed.index : 0;
   const end = packageBase.index + packageBase[0].length + packageSuffix;

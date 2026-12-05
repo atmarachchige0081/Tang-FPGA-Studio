@@ -1,0 +1,48 @@
+{
+  "$schema": "../../schema/board.schema.json",
+  "schemaVersion": 1,
+  "id": "tang_mega_138k_dock_b_c2",
+  "name": "Sipeed Tang Mega 138K Dock (Rev B, C2/I1)",
+  "vendor": "Gowin",
+  "family": "GW5AST-138B",
+  "yosysFamily": "gw5a",
+  "device": "GW5AST-LV138PG484AC2/I1",
+  "build": {
+    "backend": "gowin-eda",
+    "deviceName": "GW5AST-138B",
+    "deviceCode": "gw5ast138b-010",
+    "deviceVersion": "B"
+  },
+  "logicCells": 138240,
+  "clocks": [
+    {
+      "name": "clk_50mhz",
+      "frequencyHz": 50000000,
+      "pin": "V22",
+      "ioStandard": "LVCMOS33"
+    }
+  ],
+  "programmer": {
+    "backend": "openFPGALoader",
+    "board": "tangmega138k",
+    "transport": "bl616",
+    "jtagInterface": 0,
+    "uartInterface": 1,
+    "usbVid": "0403",
+    "usbPid": "6010"
+  },
+  "constraints": [
+    "constraints/tang_mega_138k_dock_b_c2.cst"
+  ],
+  "timingConstraints": [
+    "constraints/tang_mega_138k_dock_b_c2.sdc"
+  ],
+  "documentation": "PINOUT.md",
+  "capabilities": [
+    "jtag",
+    "sram",
+    "uart",
+    "leds",
+    "buttons"
+  ]
+}

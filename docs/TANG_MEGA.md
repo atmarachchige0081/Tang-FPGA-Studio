@@ -1,0 +1,111 @@
+# Tang Mega candidate compatibility and setup
+
+Select **Tang Mega LED and buttons**, then choose the exact carrier, silicon
+revision and ordering part. For custom projects, select the FPGA family and
+part before selecting the carrier. The PG484A C1/I0 marking can occur on both
+138K revisions. Check the silicon revision using Sipeed's identification guide
+or the board's purchase records before choosing either profile.
+[Sipeed device-revision guide](https://wiki.sipeed.com/hardware/en/tang/common-doc/questions.html#How-to-Identify-Device-Version)
+
+| Carrier | FPGA and ordering part | Build route |
+| --- | --- | --- |
+| Mega 60K Dock | GW5AT-60B · GW5AT-LV60PG484AC1/I0 | OSS CAD Suite |
+| Mega 138K Dock | GW5AST-138B · GW5AST-LV138PG484AC1/I0 | Gowin EDA |
+| Mega 138K Dock | GW5AST-138B · GW5AST-LV138PG484AC2/I1 | Gowin EDA |
+| Mega 138K Dock | GW5AST-138C · GW5AST-LV138PG484AC1/I0 | OSS CAD Suite |
+| Mega 138K Pro Dock | GW5AST-138B · GW5AST-LV138FPG676AC1/I0 | Commercial Gowin EDA |
+| Mega 138K Pro Dock | GW5AST-138B · GW5AST-LV138FPG676AES | Commercial Gowin EDA with ES part |
+| Console 60K | GW5AT-60B · GW5AT-LV60PG484AC1/I0 | OSS CAD Suite for new projects |
+| Console 138K | GW5AST-138C · GW5AST-LV138PG484AC1/I0 | OSS CAD Suite |
+
+Gowin EDA builds need a licensed `gw_sh` with the exact device in its
+catalog. Sipeed specifies Education 1.9.9+ or commercial 1.9.11.03+ for the
+138K Dock and commercial 1.9.9+ for the Pro. Use a current version and check
+the selected ordering part and revision. Set `GOWIN_EDA_ROOT` to the Gowin
+installation directory or put `gw_sh` on PATH. The pinned OSS CAD Suite still
+provides simulation and Studio's analysis netlist. Existing Console 60K
+projects with a saved Gowin EDA backend continue to use that backend.
+[Windows setup](../INSTALL.md) · [Ubuntu setup](LINUX.md)
+
+## Connections and expected behavior
+
+- Use the Dock's USB JTAG/UART port and a USB data cable. The BL616 presents
+  a dual-interface FT2232-compatible USB device in the normal debugger mode.
+  On Windows, use WinUSB on JTAG interface 0 and keep the UART driver on
+  interface 1. On Ubuntu, install Studio's udev rules and use the serial
+  device exposed by interface 1.
+- The 60K and 138K Docks need a 3.3 V common-anode LED PMOD in the left-edge
+  PMOD connector. The Pro and Console starters use onboard LEDs.
+- Run **Simulation**, **Build**, **Detect JTAG**, then **Upload SRAM**. One
+  LED should blink, the user key should light the other while held, and the
+  second key should reset the blink counter. See the [board pinouts](../boards/gowin/)
+  for the exact pins. Mega profiles restrict Studio programming to SRAM
+  while flash verification is pending.
+- Studio's serial monitor can open the debugger UART if the OS exposes it.
+  The optional [UART transmit example](../templates/mega_uart/README.md)
+  sends a repeating character at 115200 baud, 8N1.
+
+## Interfaces and flash
+
+| Carrier | Documented vendor references | Pending Studio verification |
+| --- | --- | --- |
+| Mega 60K Dock | PCIe x1, SDRAM example, camera-to-DVI, USB3 bridge | DDR3, SDRAM, HDMI, PCIe, Ethernet, MIPI D-PHY, SD, audio and USB3 |
+| Mega 138K Dock | DDR3 UART test (Rev C), HDMI, PCIe, RGMII Ethernet, DVP, SD, USB3 bridge | All listed interfaces and MIPI |
+| Mega 138K Pro Dock | DDR3, HDMI, PCIe, RGMII Ethernet, SFP+, DVP and USB2 | All listed interfaces, plus MIPI |
+| Console 60K and 138K | Console schematics and Sipeed SOM examples | DDR3, HDMI, PCIe, SD, USB3 and expansion I/O |
+
+The 60K Dock has 64 Mbit external flash. The 138K Dock has 64 or 128 Mbit
+depending on SOM production date. The Pro has two 128 Mbit devices. Use the
+vendor's board-specific GAO bridge or flash mode on hardware approved for
+overwriting, then power-cycle and check the starter. Studio flash is
+pending for every Mega profile. [60K flash procedure](https://wiki.sipeed.com/hardware/en/tang/tang-mega-60k/mega-60k.html#burn_flash) · [138K flash procedure](https://wiki.sipeed.com/hardware/en/tang/tang-mega-138k/mega-138k.html#burn_flash) · [Pro flash procedure](https://wiki.sipeed.com/hardware/en/tang/tang-mega-138k/mega-138k-pro.html#burn_flash)
+
+## Source findings
+
+- The Mega 60K guide abbreviates its package in the introduction, while its
+  device selection instructions and Sipeed's example project specify
+  `GW5AT-LV60PG484AC1/I0`, code `gw5at60b-002`. The 31004 schematic and
+  official PMOD example agree on the 1.5 V button bank and the PMOD pins.
+  [Guide](https://wiki.sipeed.com/hardware/en/tang/tang-mega-60k/mega-60k.html) · [Examples](https://github.com/sipeed/TangMega-60K-example/tree/639d701)
+- The 138K Dock and Console guides each mention FPG676A in one FAQ. The
+  138K Dock's setup section, PG484A example targets and module pinout
+  corroborate PG484A. Sipeed's Rev B projects use codes `gw5ast138b-011` and
+  `gw5ast138b-010`. Its Rev C DDR3 project uses `gw5ast138c-007`. The
+  31005 Dock schematic confirms the PMOD and UART routing. Early Rev B
+  PG484A ES appears in the USB3 reference designs. Its carrier and board
+  markings remain a request for tester evidence.
+  [Guide](https://wiki.sipeed.com/hardware/en/tang/tang-mega-138k/mega-138k.html) · [Examples](https://github.com/sipeed/TangMega-138K-example/tree/77e5003)
+- Pro SOM 4071/4072 and Dock 4071f/4071f2 share Sipeed schematic sets.
+  The 4071f board schematic identifies the onboard LEDs, debugger UART
+  and keys. The Pro guide and Sipeed `key_led` project specify FPG676A
+  Rev B, and the early LED and DDR examples use the Rev B ES target.
+  The Pro guide's generational SSRAM note mentions C silicon but its
+  part-selection instructions specify B. A shipped Pro Rev C is unconfirmed.
+  [Pro schematics](https://dl.sipeed.com/shareURL/TANG/Mega_138K_Pro/02_Schematic) · [Examples](https://github.com/sipeed/TangMega-138KPro-example/tree/d3cebf1)
+- The Console 32001A and 32001C schematics describe a replaceable Mega SOM.
+  PCB letters identify carrier revisions. The 138K carrier documentation
+  and schematics do not establish which lots shipped with Rev B. The
+  existing Rev C profile is the confirmed Studio target.
+  [Console schematics](https://dl.sipeed.com/shareURL/TANG/Console/02_Schematic) · [60K/138K SOM and Dock schematics](https://dl.sipeed.com/shareURL/TANG/Mega_138K_60K/02_Schematic)
+
+## Toolchain and test status
+
+The July 26 bundle lacks both `chipdb-GW5AT-60B.bin` and
+`chipdb-GW5AST-138B.bin`. The August 24 bundle has the 60B database, but
+clocked 60B designs reached placement and failed with
+`Unable to place cell 'clk_50mhz_IBUF_I_O_BUFG', no BELs remaining to implement cell type 'BUFG'`.
+The October 3 pin follows the upstream 60B clock-routing fix.
+[60B database commit](https://github.com/YosysHQ/nextpnr/commit/b17408e2) · [60B clock fix](https://github.com/YosysHQ/nextpnr/commit/e2fe86b3) · [October 3 bundle](https://github.com/YosysHQ/oss-cad-suite-build/releases/tag/2026-10-03)
+
+The 138B Dock and Pro get through Yosys, then OSS nextpnr stops opening
+`chipdb-GW5AST-138B.bin`. Current upstream nextpnr enumerates 138C and 60B
+but has no 138B entry. Current Apicula's device builder has no 138B target;
+its fuse-format metadata alone cannot route or pack 138B designs. Both
+PG484A and FPG676A Rev B need corresponding package mappings, routing and
+timing data, and validated fuse and bitstream generation. A C-revision
+database substitution would also bypass a documented Rev B silicon erratum.
+openFPGALoader recognizes the GW5AST-138 JTAG ID and exposes the
+`tangmega138k` alias. This confirms loader code coverage. JTAG detection,
+SRAM load, LED/button behavior, UART, and flash boot still need physical
+evidence for each profile.
+[nextpnr device list](https://github.com/YosysHQ/nextpnr/blob/ff47363/himbaechel/uarch/gowin/CMakeLists.txt) · [Apicula device builder](https://github.com/YosysHQ/apicula/blob/b392773/apycula/chipdb_builder.py) · [openFPGALoader boards](https://github.com/trabucayre/openFPGALoader/blob/ea44bb1/src/board.hpp)

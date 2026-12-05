@@ -22,7 +22,10 @@ $profiles = @(
     @{ Id='tang_nano_9k'; Device='GW1NR-LV9QN88PC6/I5'; Family='GW1N-9C'; Yosys='gw1n'; Programmer='tangnano9k'; ClockName='clk_27mhz'; ClockMHz=27; Clock='52'; Led='10' },
     @{ Id='tang_nano_20k'; Device='GW2AR-LV18QN88C8/I7'; Family='GW2A-18C'; Yosys='gw2a'; Programmer='tangnano20k'; ClockName='clk_27mhz'; ClockMHz=27; Clock='4'; Led='15' },
     @{ Id='tang_primer_20k'; Device='GW2A-LV18PG256C8/I7'; Family='GW2A-18'; Yosys='gw2a'; Programmer='tangprimer20k'; ClockName='clk_27mhz'; ClockMHz=27; Clock='H11'; Led='L16' },
-    @{ Id='tang_console_138k'; Device='GW5AST-LV138PG484AC1/I0'; Family='GW5AST-138C'; Yosys='gw5a'; Programmer='tangmega138k'; ClockName='clk_50mhz'; ClockMHz=50; Clock='V22'; Led='G11' }
+    @{ Id='tang_console_138k'; Device='GW5AST-LV138PG484AC1/I0'; Family='GW5AST-138C'; Yosys='gw5a'; Programmer='tangmega138k'; ClockMHz=50; Starter=$true },
+    @{ Id='tang_console_60k'; Device='GW5AT-LV60PG484AC1/I0'; Family='GW5AT-60B'; Yosys='gw5a'; Programmer='tangconsole'; ClockMHz=50; Starter=$true },
+    @{ Id='tang_mega_60k_dock'; Device='GW5AT-LV60PG484AC1/I0'; Family='GW5AT-60B'; Yosys='gw5a'; Programmer='tangmega138k'; ClockMHz=50; Starter=$true },
+    @{ Id='tang_mega_138k_dock_c'; Device='GW5AST-LV138PG484AC1/I0'; Family='GW5AST-138C'; Yosys='gw5a'; Programmer='tangmega138k'; ClockMHz=50; Starter=$true }
 )
 
 function New-SmokeProject {
@@ -31,8 +34,8 @@ function New-SmokeProject {
     New-Item -ItemType Directory -Force -Path (Join-Path $directory 'rtl'), (Join-Path $directory 'constraints') | Out-Null
     $configText = @"
 @{
-    ToolchainVersion = '2026-07-26'
-    ToolchainRoot = 'C:\fpga-tools\2026-07-26\oss-cad-suite'
+    ToolchainVersion = '2026-10-03'
+    ToolchainRoot = 'C:\fpga-tools\2026-10-03\oss-cad-suite'
     Top = 'top'
     Device = '$($Profile.Device)'
     Family = '$($Profile.Family)'
@@ -45,6 +48,19 @@ function New-SmokeProject {
 }
 "@
     [IO.File]::WriteAllText((Join-Path $directory 'fpga.config.psd1'), $configText, [Text.UTF8Encoding]::new($false))
+    if ($Profile.ContainsKey('Starter')) {
+        $package = Join-Path $workspace "boards/gowin/$($Profile.Id)"
+        $board = Get-Content -Raw (Join-Path $package 'board.json') | ConvertFrom-Json
+        if ($board.device -ne $Profile.Device -or $board.family -ne $Profile.Family -or
+            $board.programmer.board -ne $Profile.Programmer -or $board.build.backend -ne 'oss-cad-suite') {
+            throw "Unexpected starter target for $($Profile.Id)."
+        }
+        Copy-Item (Join-Path $package $board.constraints[0]) (Join-Path $directory 'constraints/smoke.cst')
+        $template = Join-Path $workspace 'templates/console_led_button'
+        Copy-Item (Join-Path $template 'rtl/top.sv') (Join-Path $directory 'rtl/top.sv')
+        Copy-Item (Join-Path $template 'sim') $directory -Recurse -Force
+        return
+    }
     $sourceText = @"
 ``default_nettype none
 module top(input logic $($Profile.ClockName), output logic led_n);
@@ -80,15 +96,19 @@ try {
             $relative = ".fpga-studio/board-smoke/$($profile.Id)"
             Write-Host "Starting board build: $($profile.Id)" -ForegroundColor Cyan
             $job = Start-Job -ScriptBlock {
-                param($Root, $Project, $Id, $ShellExecutable)
+                param($Root, $Project, $Id, $ShellExecutable, $Starter)
                 try {
+                    if ($Starter) {
+                        $simulation = @(& $ShellExecutable -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Root 'fpga.ps1') sim -Project $Project 2>&1)
+                        if ($LASTEXITCODE -ne 0) { throw ($simulation -join [Environment]::NewLine) }
+                    }
                     $lines = @(& $ShellExecutable -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Root 'fpga.ps1') build -Project $Project 2>&1)
                     if ($LASTEXITCODE -ne 0) { throw ($lines -join [Environment]::NewLine) }
                     [pscustomobject]@{ Board=$Id; Success=$true; Message=($lines | Select-Object -Last 1) }
                 } catch {
                     [pscustomobject]@{ Board=$Id; Success=$false; Message=$_.Exception.Message }
                 }
-            } -ArgumentList $workspace, $relative, $profile.Id, $shellExecutable
+            } -ArgumentList $workspace, $relative, $profile.Id, $shellExecutable, $profile.ContainsKey('Starter')
             $running += $job
         }
         $finished = Wait-Job -Job $running -Any
@@ -104,7 +124,7 @@ try {
         }
     }
     if ($failures.Count) { throw "Board profile smoke failures:`n$($failures -join "`n")" }
-    Write-Host "BOARD PROFILE SMOKE PASSED ($($profiles.Count) device families, parallelism $Parallelism)" -ForegroundColor Green
+    Write-Host "BOARD PROFILE SMOKE PASSED ($($profiles.Count) board profiles, parallelism $Parallelism)" -ForegroundColor Green
 } finally {
     $running | Stop-Job -ErrorAction SilentlyContinue
     $running | Remove-Job -Force -ErrorAction SilentlyContinue
