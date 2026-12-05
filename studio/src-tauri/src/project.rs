@@ -2048,7 +2048,7 @@ mod tests {
         let repository = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let root = std::env::temp_dir().join(format!("fpga-mega-test-{}", uuid::Uuid::new_v4()));
         fs::create_dir_all(root.join("projects")).unwrap();
-        for path in ["boards", "templates", "projects/_template"] {
+        for path in ["boards", "templates", "projects"] {
             fs::create_dir_all(root.join(path)).unwrap();
             copy_template_tree(&repository.join(path), &root.join(path)).unwrap();
         }
