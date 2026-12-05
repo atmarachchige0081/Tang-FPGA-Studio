@@ -262,6 +262,7 @@ def main():
                         ('tang_console_60k', 'console_led_button', 'GW5AT-60B', None),
                         ('tang_mega_60k_dock', 'mega_led_button', 'GW5AT-60B', None),
                         ('tang_mega_138k_dock_c', 'mega_led_button', 'GW5AST-138C', None),
+                        ('tang_mega_138k_pro_c', 'mega_led_button', 'GW5AST-138C', None),
                         ('tang_mega_138k_dock_b', 'mega_led_button', 'GW5AST-138B', 'gw5ast138b-011'),
                         ('tang_mega_138k_pro_b', 'mega_led_button', 'GW5AST-138B', 'gw5ast138b-007'),
                     ]

@@ -2083,6 +2083,15 @@ mod tests {
                 "gowin-eda",
             ),
             (
+                "tang_mega_138k_dock_b_es",
+                "GW5AST-138B",
+                "GW5AST-LV138PG484AES",
+                "PG484A",
+                "ES",
+                "gw5ast138b-000",
+                "gowin-eda",
+            ),
+            (
                 "tang_mega_138k_dock_c",
                 "GW5AST-138C",
                 "GW5AST-LV138PG484AC1/I0",
@@ -2108,6 +2117,15 @@ mod tests {
                 "ES",
                 "gw5ast138b-002",
                 "gowin-eda",
+            ),
+            (
+                "tang_mega_138k_pro_c",
+                "GW5AST-138C",
+                "GW5AST-LV138FPG676AC1/I0",
+                "FPG676A",
+                "C1/I0",
+                "",
+                "oss-cad-suite",
             ),
         ] {
             let workspace = root.to_str().unwrap();

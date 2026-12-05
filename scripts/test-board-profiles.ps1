@@ -25,7 +25,8 @@ $profiles = @(
     @{ Id='tang_console_138k'; Device='GW5AST-LV138PG484AC1/I0'; Family='GW5AST-138C'; Yosys='gw5a'; Programmer='tangmega138k'; ClockMHz=50; Starter=$true },
     @{ Id='tang_console_60k'; Device='GW5AT-LV60PG484AC1/I0'; Family='GW5AT-60B'; Yosys='gw5a'; Programmer='tangconsole'; ClockMHz=50; Starter=$true },
     @{ Id='tang_mega_60k_dock'; Device='GW5AT-LV60PG484AC1/I0'; Family='GW5AT-60B'; Yosys='gw5a'; Programmer='tangmega138k'; ClockMHz=50; Starter=$true },
-    @{ Id='tang_mega_138k_dock_c'; Device='GW5AST-LV138PG484AC1/I0'; Family='GW5AST-138C'; Yosys='gw5a'; Programmer='tangmega138k'; ClockMHz=50; Starter=$true }
+    @{ Id='tang_mega_138k_dock_c'; Device='GW5AST-LV138PG484AC1/I0'; Family='GW5AST-138C'; Yosys='gw5a'; Programmer='tangmega138k'; ClockMHz=50; Starter=$true },
+    @{ Id='tang_mega_138k_pro_c'; Device='GW5AST-LV138FPG676AC1/I0'; Family='GW5AST-138C'; Yosys='gw5a'; Programmer='tangmega138k'; ClockMHz=50; Starter=$true }
 )
 
 function New-SmokeProject {

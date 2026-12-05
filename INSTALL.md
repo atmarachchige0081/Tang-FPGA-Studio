@@ -53,7 +53,7 @@ connected. Seat the core board fully in the Dock before powering it.
 | Git | Recommended | Downloads the repository and makes future updates easy. A ZIP download also works. |
 | Visual Studio Code | Optional | Provides another code editor and ready-made FPGA tasks. The included desktop Studio works without it. |
 | OSS CAD Suite | Yes | Contains Yosys, nextpnr, Project Apicula, openFPGALoader, Icarus Verilog, Verilator, GTKWave, and other FPGA tools. The repository installs it for you. |
-| Gowin EDA with the exact licensed target | Mega 138K Rev B builds and existing vendor projects | Supplies place-and-route and packing. The Pro requires the commercial edition. |
+| Gowin EDA with the exact target | Mega 138K Rev B builds and existing vendor projects | Supplies place-and-route and packing. The Pro requires the commercial edition. |
 | Zadig | Only for Dock JTAG on Windows | Changes only the Dock's JTAG USB interface to WinUSB. The repository downloads and verifies it for you. |
 
 Installer users do **not** need WSL, Python, Node.js, Rust, `pip install`, or a

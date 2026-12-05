@@ -12,14 +12,16 @@ or the board's purchase records before choosing either profile.
 | Mega 60K Dock | GW5AT-60B · GW5AT-LV60PG484AC1/I0 | OSS CAD Suite |
 | Mega 138K Dock | GW5AST-138B · GW5AST-LV138PG484AC1/I0 | Gowin EDA |
 | Mega 138K Dock | GW5AST-138B · GW5AST-LV138PG484AC2/I1 | Gowin EDA |
+| Mega 138K Dock | GW5AST-138B · GW5AST-LV138PG484AES | Gowin EDA with ES part |
 | Mega 138K Dock | GW5AST-138C · GW5AST-LV138PG484AC1/I0 | OSS CAD Suite |
 | Mega 138K Pro Dock | GW5AST-138B · GW5AST-LV138FPG676AC1/I0 | Commercial Gowin EDA |
 | Mega 138K Pro Dock | GW5AST-138B · GW5AST-LV138FPG676AES | Commercial Gowin EDA with ES part |
+| Mega 138K Pro Dock | GW5AST-138C · GW5AST-LV138FPG676AC1/I0 | OSS CAD Suite |
 | Console 60K | GW5AT-60B · GW5AT-LV60PG484AC1/I0 | OSS CAD Suite for new projects |
 | Console 138K | GW5AST-138C · GW5AST-LV138PG484AC1/I0 | OSS CAD Suite |
 
-Gowin EDA builds need a licensed `gw_sh` with the exact device in its
-catalog. Sipeed specifies Education 1.9.9+ or commercial 1.9.11.03+ for the
+Gowin EDA builds need `gw_sh` with the exact device in its catalog. The
+commercial edition requires a license. Sipeed specifies Education 1.9.9+ or commercial 1.9.11.03+ for the
 138K Dock and commercial 1.9.9+ for the Pro. Use a current version and check
 the selected ordering part and revision. Set `GOWIN_EDA_ROOT` to the Gowin
 installation directory or put `gw_sh` on PATH. The pinned OSS CAD Suite still
@@ -71,16 +73,18 @@ pending for every Mega profile. [60K flash procedure](https://wiki.sipeed.com/ha
   138K Dock's setup section, PG484A example targets and module pinout
   corroborate PG484A. Sipeed's Rev B projects use codes `gw5ast138b-011` and
   `gw5ast138b-010`. Its Rev C DDR3 project uses `gw5ast138c-007`. The
-  31005 Dock schematic confirms the PMOD and UART routing. Early Rev B
-  PG484A ES appears in the USB3 reference designs. Its carrier and board
-  markings remain a request for tester evidence.
+  31005 Dock schematic confirms the PMOD and UART routing. Sipeed’s early
+  USB3 designs target PG484A Rev B ES using `gw5ast138b-000`. Confirm the
+  ES marking and the actual carrier before selecting that profile.
   [Guide](https://wiki.sipeed.com/hardware/en/tang/tang-mega-138k/mega-138k.html) · [Examples](https://github.com/sipeed/TangMega-138K-example/tree/77e5003)
 - Pro SOM 4071/4072 and Dock 4071f/4071f2 share Sipeed schematic sets.
   The 4071f board schematic identifies the onboard LEDs, debugger UART
   and keys. The Pro guide and Sipeed `key_led` project specify FPG676A
   Rev B, and the early LED and DDR examples use the Rev B ES target.
-  The Pro guide's generational SSRAM note mentions C silicon but its
-  part-selection instructions specify B. A shipped Pro Rev C is unconfirmed.
+  The Pro-specific guide’s part-selection example shows B. Sipeed’s general
+  IDE guide records the July 2025 transition to C for both PG484A and
+  FPG676A, confirming the separate Pro Rev C target.
+  [Sipeed IDE guide](https://wiki.sipeed.com/hardware/en/tang/common-doc/get_started/install-the-ide.html)
   [Pro schematics](https://dl.sipeed.com/shareURL/TANG/Mega_138K_Pro/02_Schematic) · [Examples](https://github.com/sipeed/TangMega-138KPro-example/tree/d3cebf1)
 - The Console 32001A and 32001C schematics describe a replaceable Mega SOM.
   PCB letters identify carrier revisions. The 138K carrier documentation
@@ -128,10 +132,12 @@ invokes `synth_gowin -family gw5a`, nextpnr `--device <ordering part>
 | --- | --- | --- | --- | --- |
 | Mega 60K Dock B | Pass | Pass | Pass at 50 MHz | Pending |
 | Mega 138K Dock C | Pass | Pass | Pass at 50 MHz | Pending |
-| Mega 138K Dock B C1/I0 | Pass | Pass | OSS database missing; Gowin project generated, licensed implementation pending | Pending |
-| Mega 138K Dock B C2/I1 | Pass | Pass | OSS database missing; Gowin project generated, licensed implementation pending | Pending |
-| Mega 138K Pro B C1/I0 | Pass | Pass | OSS database missing; Gowin project generated, licensed implementation pending | Pending |
-| Mega 138K Pro B ES | Pass | Pass | OSS database missing; Gowin project generated, licensed implementation pending | Pending |
+| Mega 138K Dock B C1/I0 | Pass | Pass | OSS database missing; Gowin project generated, vendor implementation pending | Pending |
+| Mega 138K Dock B C2/I1 | Pass | Pass | OSS database missing; Gowin project generated, vendor implementation pending | Pending |
+| Mega 138K Dock B ES | Pass | Pass | OSS database missing; Gowin project generated, vendor implementation pending | Pending |
+| Mega 138K Pro C | Pass | Pass | Pass at 50 MHz | Pending |
+| Mega 138K Pro B C1/I0 | Pass | Pass | OSS database missing; Gowin project generated, vendor implementation pending | Pending |
+| Mega 138K Pro B ES | Pass | Pass | OSS database missing; Gowin project generated, vendor implementation pending | Pending |
 | Console 60K B | Pass | Pass | Pass at 50 MHz | Pending on candidate |
 | Console 138K C | Pass | Pass | Pass at 50 MHz | Pending on candidate |
 

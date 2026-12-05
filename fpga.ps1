@@ -198,7 +198,7 @@ function Get-GowinShell {
     $shell = $candidates | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) } |
         Select-Object -First 1
     if (-not $shell) {
-        throw "Gowin EDA place-and-route for $($Config.Family) ($($Config.Device)) requires gw_sh and a license for that device. Install Gowin EDA and set GOWIN_EDA_ROOT to the folder containing IDE/bin/gw_sh (Linux) or IDE/bin/gw_sh.exe (Windows). Simulation uses OSS CAD Suite."
+        throw "Gowin EDA place-and-route for $($Config.Family) ($($Config.Device)) requires gw_sh from an edition that supports this device. The commercial edition requires a license. Install Gowin EDA and set GOWIN_EDA_ROOT to the folder containing IDE/bin/gw_sh (Linux) or IDE/bin/gw_sh.exe (Windows). Simulation uses OSS CAD Suite."
     }
     $shell
 }

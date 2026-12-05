@@ -3,13 +3,12 @@
 This candidate adds exact Tang Mega carrier and silicon selection, a
 self-checking LED/button starter, and an optional UART transmit example.
 Choose the profile that matches the actual silicon revision and package.
-The 60K Dock, 138K Dock Rev C and new Console 60K projects build with the
+The 60K Dock, 138K Dock Rev C, 138K Pro Rev C and new Console 60K projects build with the
 checksum-pinned October 3 OSS CAD Suite. The existing Console 138K Rev C
 profile also builds with that suite.
 
 The 138K Dock Rev B and 138K Pro Rev B profiles generate target-specific
-Gowin EDA projects. They pass simulation and Yosys synthesis. Licensed
-Gowin implementation still needs verification. Open-source Rev B
+Gowin EDA projects. They pass simulation and Yosys synthesis. Gowin implementation still needs verification. Open-source Rev B
 implementation requires a new chip database and packer support.
 
 See the [compatibility matrix](TANG_MEGA.md) for all tested stages, the
@@ -22,7 +21,8 @@ separate test gates.
 
 Thanks for requesting Tang Mega support. The candidate adds separate
 profiles for the Mega 60K Dock, Mega 138K Dock Rev B and Rev C, and
-Mega 138K Pro Dock Rev B including the documented engineering sample.
+Mega 138K Pro Dock Rev B and Rev C. The Rev B selection includes the
+documented engineering samples.
 If you have one of these boards and can try the candidate, please share:
 
 1. Your exact carrier and SOM PCB markings, full FPGA marking and silicon
@@ -41,5 +41,5 @@ If you have one of these boards and can try the candidate, please share:
    programming and verify result, then power-cycle and check the LED starter.
 
 The [setup and test matrix](TANG_MEGA.md) lists the exact profiles and
-Gowin EDA requirements. Rev B needs a licensed Gowin EDA installation for
+Gowin EDA requirements. Rev B needs a compatible Gowin EDA installation for
 place and route.

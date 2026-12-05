@@ -43,7 +43,7 @@ try {
         $workspace = Split-Path -Parent $seeded
         $catalog = Get-Content -LiteralPath (Join-Path $workspace 'templates/catalog.json') -Raw | ConvertFrom-Json
         $starter = $catalog.templates | Where-Object { $_.id -eq 'mega_led_button' }
-        if ($starter.supportedBoards.Count -lt 6) { throw 'Packaged Mega starter catalog is incomplete.' }
+        if ($starter.supportedBoards.Count -lt 8) { throw 'Packaged Mega starter catalog is incomplete.' }
         foreach ($id in $starter.supportedBoards) {
             $package = Join-Path $workspace "boards/gowin/$id"
             $profile = Get-Content -LiteralPath (Join-Path $package 'board.json') -Raw | ConvertFrom-Json
