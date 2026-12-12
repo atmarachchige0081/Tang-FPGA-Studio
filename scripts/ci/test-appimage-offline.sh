@@ -24,13 +24,23 @@ echo 'Bundled WebKit runtime components are present.' >&2
 
 echo "Smoke host: $(lsb_release -ds 2>/dev/null || echo 'Ubuntu 22.04'), $(ldd --version | head -n 1)"
 echo 'WebKitGTK 4.1: absent on host; bundled in AppImage'
+Xvfb :99 -screen 0 1600x1200x24 -nolisten tcp >"$scratch/xvfb.log" 2>&1 &
+xvfb_pid=$!
+export DISPLAY=:99
+sleep 2
+if ! kill -0 "$xvfb_pid" 2>/dev/null; then
+  echo 'Virtual display did not start:' >&2
+  tail -n 100 "$scratch/xvfb.log" >&2
+  exit 1
+fi
+echo 'Virtual display started.' >&2
 export APPIMAGE_EXTRACT_AND_RUN=1
 export LIBGL_ALWAYS_SOFTWARE=1
 export WEBKIT_DISABLE_DMABUF_RENDERER=1
-"$image" >"$scratch/app.log" 2>&1 &
+dbus-run-session -- "$image" >"$scratch/app.log" 2>&1 &
 app_pid=$!
 echo "Launched AppImage process $app_pid; waiting for main window..." >&2
-trap 'kill "$app_pid" 2>/dev/null || true' EXIT
+trap 'kill "$app_pid" "$xvfb_pid" 2>/dev/null || true' EXIT
 
 for ((attempt=0; attempt<90; attempt++)); do
   if ! kill -0 "$app_pid" 2>/dev/null; then
