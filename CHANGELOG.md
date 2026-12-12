@@ -4,6 +4,10 @@ All notable user-facing changes are recorded here.
 
 ## Unreleased
 
+## 3.7.0 (prerelease) — 2026-12-12
+
+- Restore Tauri's WebKitGTK/JavaScriptCoreGTK AppImage bundle and add a clean, offline Ubuntu 22.04 startup gate for the packaged main window (issue #5).
+
 - Added candidate Tang Mega profiles and a self-checking LED/button starter.
 - Pinned matching October 3 OSS CAD Suite builds for Windows and Ubuntu.
   New Tang Console 60K projects use the open-source flow.
