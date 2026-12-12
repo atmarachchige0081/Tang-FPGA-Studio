@@ -2,6 +2,7 @@
 set -euo pipefail
 
 image=$(realpath "$1")
+echo "Starting offline smoke for $(basename "$image") at $(date -u +%T) UTC" >&2
 if ldconfig -p | grep -q 'libwebkit2gtk-4.1.so.0'; then
   echo 'Smoke host unexpectedly has WebKitGTK 4.1 installed' >&2
   exit 1
@@ -9,7 +10,9 @@ fi
 
 scratch=$(mktemp -d)
 cd "$scratch"
-"$image" --appimage-extract >/dev/null
+echo 'Extracting AppImage to inspect bundled runtime...' >&2
+timeout 120 "$image" --appimage-extract >/dev/null
+echo 'AppImage extraction completed.' >&2
 appdir="$scratch/squashfs-root"
 for name in libwebkit2gtk-4.1.so.0 libjavascriptcoregtk-4.1.so.0 WebKitNetworkProcess WebKitWebProcess libwebkit2gtkinjectedbundle.so; do
   if ! find "$appdir/usr" -name "$name" -print -quit | grep -q .; then
@@ -17,6 +20,7 @@ for name in libwebkit2gtk-4.1.so.0 libjavascriptcoregtk-4.1.so.0 WebKitNetworkPr
     exit 1
   fi
 done
+echo 'Bundled WebKit runtime components are present.' >&2
 
 echo "Smoke host: $(lsb_release -ds 2>/dev/null || echo 'Ubuntu 22.04'), $(ldd --version | head -n 1)"
 echo 'WebKitGTK 4.1: absent on host; bundled in AppImage'
@@ -25,6 +29,7 @@ export LIBGL_ALWAYS_SOFTWARE=1
 export WEBKIT_DISABLE_DMABUF_RENDERER=1
 "$image" >"$scratch/app.log" 2>&1 &
 app_pid=$!
+echo "Launched AppImage process $app_pid; waiting for main window..." >&2
 trap 'kill "$app_pid" 2>/dev/null || true' EXIT
 
 for ((attempt=0; attempt<90; attempt++)); do

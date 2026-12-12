@@ -70,10 +70,11 @@ jobs:
         run: npm run desktop:build
       - name: Open AppImage on clean offline Ubuntu 22.04
         if: matrix.os == 'ubuntu-22.04'
+        timeout-minutes: 8
         run: |
           docker build -t tang-appimage-smoke -f scripts/ci/appimage-smoke.Dockerfile scripts/ci
           for image in studio/src-tauri/target/release/bundle/appimage/*.AppImage; do
-            docker run --rm --network none --cap-drop=ALL --security-opt no-new-privileges \
+            timeout 360 docker run --rm --network none --cap-drop=ALL --security-opt no-new-privileges \
               --mount "type=bind,src=$(realpath "$image"),dst=/smoke/studio.AppImage,readonly" \
               --mount "type=bind,src=$(realpath scripts/ci/test-appimage-offline.sh),dst=/smoke/test-appimage-offline.sh,readonly" \
               tang-appimage-smoke \
