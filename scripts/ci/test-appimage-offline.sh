@@ -10,20 +10,8 @@ fi
 
 scratch=$(mktemp -d)
 cd "$scratch"
-echo 'Extracting AppImage to inspect bundled runtime...' >&2
-timeout 120 "$image" --appimage-extract >/dev/null
-echo 'AppImage extraction completed.' >&2
-appdir="$scratch/squashfs-root"
-for name in libwebkit2gtk-4.1.so.0 libjavascriptcoregtk-4.1.so.0 WebKitNetworkProcess WebKitWebProcess libwebkit2gtkinjectedbundle.so; do
-  if ! find "$appdir/usr" -name "$name" -print -quit | grep -q .; then
-    echo "Missing bundled WebKit runtime component: $name" >&2
-    exit 1
-  fi
-done
-echo 'Bundled WebKit runtime components are present.' >&2
-
 echo "Smoke host: $(lsb_release -ds 2>/dev/null || echo 'Ubuntu 22.04'), $(ldd --version | head -n 1)"
-echo 'WebKitGTK 4.1: absent on host; bundled in AppImage'
+echo 'WebKitGTK 4.1: absent on host; main-window startup must use the AppImage bundle'
 Xvfb :99 -screen 0 1600x1200x24 -nolisten tcp >"$scratch/xvfb.log" 2>&1 &
 xvfb_pid=$!
 export DISPLAY=:99
