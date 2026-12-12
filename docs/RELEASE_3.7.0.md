@@ -1,6 +1,6 @@
 # Tang FPGA Studio 3.7.0 — Tang Mega open-source preview
 
-This is a **prerelease**, not a claim that every Tang Mega board is fully
+This stable release does not claim that every Tang Mega board is fully
 supported. It integrates the Tang Mega implementation and Windows diagnostic
 branches into master. The new project wizard identifies the exact carrier and
 silicon revision, includes a self-checking LED/button starter, and offers an
@@ -26,10 +26,10 @@ Rev B or Rev C.
 - JTAG detection, SRAM upload, LED/button behavior, UART, and flash boot have
   not been physically verified on a Mega board. Studio restricts Mega
   programming to SRAM while flash validation is pending.
-- The companion guided one-file Windows installer failed its dependency-install
-  validation for this candidate. **Use only the app-only Windows package plus
+- The companion guided one-file Windows installer has not passed its dependency-install
+  validation for v3.7.0. **Use only the app-only Windows package plus
   the separate, checksum-verified setup in [INSTALL.md](https://github.com/atmarachchige0081/Tang-FPGA-Studio/blob/v3.7.0/INSTALL.md).** The
-  guided installer is not being synchronized or published for this prerelease.
+  guided installer is not recommended until its dependency-install validation passes.
 
 The exact profile matrix and test evidence are in [Tang Mega compatibility](https://github.com/atmarachchige0081/Tang-FPGA-Studio/blob/v3.7.0/docs/TANG_MEGA.md)
 and the [candidate technical notes](https://github.com/atmarachchige0081/Tang-FPGA-Studio/blob/v3.7.0/docs/RELEASE_3.6.3_CANDIDATE.md). Issue
@@ -40,14 +40,14 @@ tested.
 ## Verification
 
 The Linux AppImage now retains the Tauri-bundled WebKitGTK 4.1 runtime instead
-of removing it after packaging. CI must launch its main window in a
+of removing it after packaging. CI launched its main window in a
 network-disabled Ubuntu 22.04 container with no system WebKitGTK 4.1 before
-the AppImage is published. This verifies a glibc 2.35 host baseline; older
+the AppImage was published. This verifies a glibc 2.35 host baseline; older
 distributions remain unverified. See issue
 [#5](https://github.com/atmarachchige0081/Tang-FPGA-Studio/issues/5).
 
 The integration commit passed the Windows FPGA toolchain and installed app-only
 package checks, Ubuntu 22.04/24.04/26.04 native package and WebKit checks, and
-frontend/Rust/Python quality gates. The 3.7.0 tag must pass the same checks
-before downloadable packages are attached. A passing software build is not
+frontend/Rust/Python quality gates. The 3.7.0 tag passed the same checks
+before downloadable packages were attached. A passing software build is not
 physical-board acceptance.

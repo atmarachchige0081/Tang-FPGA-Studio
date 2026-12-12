@@ -4,7 +4,12 @@ All notable user-facing changes are recorded here.
 
 ## Unreleased
 
-## 3.7.0 (prerelease) — 2026-12-12
+## 3.7.1 — 2026-12-12
+
+- Make the bundled AppImage launchers executable by users other than the packaging owner, including the AppImage catalog's root-mounted, unprivileged launch path.
+- Gate Linux releases on an offline main-window launch and a separate-UID launcher permission check.
+
+## 3.7.0 — 2026-12-12
 
 - Restore Tauri's WebKitGTK/JavaScriptCoreGTK AppImage bundle and add a clean, offline Ubuntu 22.04 startup gate for the packaged main window (issue #5).
 

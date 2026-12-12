@@ -7,6 +7,13 @@ if ldconfig -p | grep -q 'libwebkit2gtk-4.1.so.0'; then
   echo 'Smoke host unexpectedly has WebKitGTK 4.1 installed' >&2
   exit 1
 fi
+for launcher in /smoke/AppDir/AppRun /smoke/AppDir/AppRun.wrapped; do
+  if [[ ! -r "$launcher" || ! -x "$launcher" ]]; then
+    echo "Launcher is not accessible to an unrelated user: $(stat -c '%a %u:%g %n' "$launcher")" >&2
+    exit 1
+  fi
+done
+echo 'PASS: AppDir launchers are readable and executable by an unrelated user'
 
 scratch=$(mktemp -d)
 cd "$scratch"

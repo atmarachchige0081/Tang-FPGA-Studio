@@ -120,7 +120,7 @@ For the installed desktop (with `tauri-driver`, WebKitWebDriver, Xvfb and scrot)
 xvfb-run -a -s '-screen 0 1600x1200x24' dbus-run-session -- \
   python3 scripts/test-linux-desktop.py /usr/bin/fpga-studio --output build/linux-evidence/native
 APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a -s '-screen 0 1600x1200x24' dbus-run-session -- \
-  python3 scripts/test-linux-desktop.py '/path/to/Tang FPGA Studio_3.6.2_amd64.AppImage' \
+  python3 scripts/test-linux-desktop.py '/path/to/Tang FPGA Studio_3.7.1_amd64.AppImage' \
   --ui-only --output build/linux-evidence/appimage
 ```
 
@@ -129,6 +129,9 @@ offline source editing and Linux hardware guidance. The full desktop check also
 runs real FPGA implementations. Both save screenshots and structured results.
 CI additionally opens the packaged AppImage in a network-disabled Ubuntu 22.04
 container with no host WebKitGTK 4.1 and checks that its main window appears.
+It also verifies that the launchers remain readable and executable when the
+AppDir is owned by a different user, as in the AppImage catalog's root-mounted
+test. Repackaging must preserve Tauri's WebKit libraries and helper processes.
 This verifies a glibc 2.35 baseline; older distributions are not claimed as
 supported until independently tested.
 
