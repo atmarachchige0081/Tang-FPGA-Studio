@@ -43,7 +43,7 @@ npm run desktop:build
 ```
 
 Use this desktop build entry point: it enables Tauri's embedded production UI
-and finalizes the AppImage. Plain `cargo build --release` is not an equivalent
+and bundles the AppImage. Plain `cargo build --release` is not an equivalent
 distribution build and can leave the executable pointing at the development URL.
 
 Build Linux packages on Ubuntu 22.04 to establish the oldest supported glibc
@@ -55,11 +55,12 @@ pipeline is preserved. No release/tag is created by development validation.
 
 Install a local `.deb` with `sudo apt install ./Tang*.deb`. Run the prerequisite
 script above before FPGA commands: PowerShell is an explicit tool prerequisite,
-rather than an unsatisfiable APT dependency on 26.04. AppImages deliberately use
-the host GTK/GLib/WebKit desktop libraries to avoid mixing older bundled libraries
-with newer system graphics and GIO modules. They require
-PowerShell 7, Git, Python 3, WebKitGTK 4.1, GTK 3, libusb and the FPGA tools too; they are
-not self-contained FPGA toolchain installers. On Ubuntu 22.04, AppImage mounting
+rather than an unsatisfiable APT dependency on 26.04. The AppImage bundles
+WebKitGTK 4.1, JavaScriptCoreGTK, their helper processes and runtime libraries;
+the host does not need WebKitGTK 4.1 installed to open Studio. The AppImage is
+not a self-contained FPGA toolchain installer: build/programming features still
+need PowerShell 7, Git, Python 3, libusb and the FPGA tools. On Ubuntu 22.04,
+AppImage mounting
 may require `libfuse2`; `--appimage-extract-and-run` avoids FUSE. Ubuntu 24.04 uses
 `libfuse2t64` for FUSE 2 compatibility.
 
@@ -126,6 +127,10 @@ APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a -s '-screen 0 1600x1200x24' dbus-run-sess
 The AppImage UI check verifies resource seeding, project save/read, native APIs,
 offline source editing and Linux hardware guidance. The full desktop check also
 runs real FPGA implementations. Both save screenshots and structured results.
+CI additionally opens the packaged AppImage in a network-disabled Ubuntu 22.04
+container with no host WebKitGTK 4.1 and checks that its main window appears.
+This verifies a glibc 2.35 baseline; older distributions are not claimed as
+supported until independently tested.
 
 ## Features requiring external prerequisites
 

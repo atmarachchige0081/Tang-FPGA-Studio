@@ -68,6 +68,20 @@ jobs:
       - name: Build native Linux distribution
         working-directory: studio
         run: npm run desktop:build
+      - name: Open AppImage on clean offline Ubuntu 22.04
+        if: matrix.os == 'ubuntu-22.04'
+        timeout-minutes: 8
+        run: |
+          docker build -t tang-appimage-smoke -f scripts/ci/appimage-smoke.Dockerfile scripts/ci
+          timeout 30 docker run --rm --network none --cap-drop=ALL --security-opt no-new-privileges \
+            tang-appimage-smoke bash -lc 'echo Offline container started'
+          for image in studio/src-tauri/target/release/bundle/appimage/*.AppImage; do
+            timeout 360 docker run --rm --network none --cap-drop=ALL --security-opt no-new-privileges \
+              --mount "type=bind,src=$(realpath "$image"),dst=/smoke/studio.AppImage,readonly" \
+              --mount "type=bind,src=$(realpath scripts/ci/test-appimage-offline.sh),dst=/smoke/test-appimage-offline.sh,readonly" \
+              tang-appimage-smoke \
+              bash /smoke/test-appimage-offline.sh /smoke/studio.AppImage
+          done
       - name: Validate installed package and native WebKit UI
         run: |
           bash scripts/run-ci-check.sh build/linux-evidence/package-gates.log bash -euo pipefail -c '

@@ -90,6 +90,8 @@ since the installer is published through a separate pipeline.
 See [the 3.6.2 hotfix](docs/RELEASE_3.6.2.md) for the custom-project correction
 and Claude coding-agent support; [3.6.1 notes](docs/RELEASE_3.6.1.md) cover
 Windows first-run and installer details.
+The [3.7.0 Tang Mega prerelease notes](docs/RELEASE_3.7.0.md) explain the
+open-source board matrix and the remaining Rev B and hardware test gaps.
 
 ## Supported Tang boards
 

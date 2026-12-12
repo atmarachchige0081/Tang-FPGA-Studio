@@ -9,6 +9,7 @@ permissions:
 
 jobs:
   notify-installer:
+    if: ${{ !github.event.release.prerelease }}
     runs-on: ubuntu-latest
     env:
       INSTALLER_REPO_TOKEN: ${{ secrets.INSTALLER_REPO_TOKEN }}
