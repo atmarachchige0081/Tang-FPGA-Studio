@@ -25,3 +25,4 @@ run('pkg-config', ['--atleast-version=2.40', 'webkit2gtk-4.1']);
 if (mode === 'check') process.exit(0);
 prepareWorkspace();
 run(process.execPath, ['node_modules/@tauri-apps/cli/tauri.js', mode, '--config', 'src-tauri/tauri.linux.conf.json', ...process.argv.slice(3)]);
+if (mode === 'build') run(process.execPath, ['scripts/finalize-linux-appimage.mjs']);

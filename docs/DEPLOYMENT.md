@@ -55,7 +55,7 @@ job lock. Parallelism is capped at four and defaults to two for laptop safety.
 GitHub Actions repeats platform-independent gates for every push and pull
 request.
 
-The 3.7.0 Mega prerelease has passed app-only package checks. Its separate
+The 3.7.0 Mega release has passed app-only package checks. Its separate
 guided Windows installer still needs a successful dependency-install test;
 do not distribute that guided installer as a verified Mega package yet.
 

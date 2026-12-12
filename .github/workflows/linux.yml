@@ -78,6 +78,7 @@ jobs:
           for image in studio/src-tauri/target/release/bundle/appimage/*.AppImage; do
             timeout 360 docker run --rm --network none --cap-drop=ALL --security-opt no-new-privileges \
               --mount "type=bind,src=$(realpath "$image"),dst=/smoke/studio.AppImage,readonly" \
+              --mount "type=bind,src=$(realpath 'studio/src-tauri/target/release/bundle/appimage/Tang FPGA Studio.AppDir'),dst=/smoke/AppDir,readonly" \
               --mount "type=bind,src=$(realpath scripts/ci/test-appimage-offline.sh),dst=/smoke/test-appimage-offline.sh,readonly" \
               tang-appimage-smoke \
               bash /smoke/test-appimage-offline.sh /smoke/studio.AppImage
