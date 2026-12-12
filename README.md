@@ -98,11 +98,14 @@ Windows first-run and installer details.
 | Tang Nano | 1K, 4K, 9K and 20K |
 | Tang Primer | 20K with Dock; 20K Core / Lite with user-defined carrier I/O |
 | Tang Console | 60K and 138K C revision |
-| Tang Mega candidate | 60K Dock, 138K Dock B/C, and 138K Pro Dock B/C |
+| Tang Mega open-source candidate | 60K Dock, 138K Dock Rev C, and 138K Pro Dock Rev C |
 
 Most targets use the open-source [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build).
 Check the [Tang Mega compatibility matrix](docs/TANG_MEGA.md) for the exact
 carrier, FPGA revision, build backend and hardware test status.
+Mega 138K Rev B packages are documented but **not supported by the open-source
+build flow**; the beginner project wizard does not offer them as build-ready
+targets. Physical Mega programming is still awaiting board-owner verification.
 Supported build targets and physical hardware test results are documented
 separately in [validation scope](docs/LINUX_VALIDATION.md).
 

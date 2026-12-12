@@ -7,20 +7,28 @@ part before selecting the carrier. The PG484A C1/I0 marking can occur on both
 or the board's purchase records before choosing either profile.
 [Sipeed device-revision guide](https://wiki.sipeed.com/hardware/en/tang/common-doc/questions.html#How-to-Identify-Device-Version)
 
+**Open-source support boundary:** Mega 60K and Mega 138K Rev C starter builds
+use the pinned OSS CAD Suite on Windows and Ubuntu, with no Gowin EDA install.
+Mega 138K Rev B (including engineering samples) lacks a verified open-source
+device database and bitstream packer. It is not a build-ready target in the
+Studio project wizard. The bundled Rev B manifests remain for identification
+and existing vendor-configured projects, not as a claim of OSS support.
+No Mega board has yet passed physical JTAG, SRAM, UART or flash acceptance.
+
 | Carrier | FPGA and ordering part | Build route |
 | --- | --- | --- |
 | Mega 60K Dock | GW5AT-60B · GW5AT-LV60PG484AC1/I0 | OSS CAD Suite |
-| Mega 138K Dock | GW5AST-138B · GW5AST-LV138PG484AC1/I0 | Gowin EDA |
-| Mega 138K Dock | GW5AST-138B · GW5AST-LV138PG484AC2/I1 | Gowin EDA |
-| Mega 138K Dock | GW5AST-138B · GW5AST-LV138PG484AES | Gowin EDA with ES part |
+| Mega 138K Dock | GW5AST-138B · GW5AST-LV138PG484AC1/I0 | No verified OSS build; optional legacy vendor project |
+| Mega 138K Dock | GW5AST-138B · GW5AST-LV138PG484AC2/I1 | No verified OSS build; optional legacy vendor project |
+| Mega 138K Dock | GW5AST-138B · GW5AST-LV138PG484AES | No verified OSS build; optional legacy vendor project |
 | Mega 138K Dock | GW5AST-138C · GW5AST-LV138PG484AC1/I0 | OSS CAD Suite |
-| Mega 138K Pro Dock | GW5AST-138B · GW5AST-LV138FPG676AC1/I0 | Commercial Gowin EDA |
-| Mega 138K Pro Dock | GW5AST-138B · GW5AST-LV138FPG676AES | Commercial Gowin EDA with ES part |
+| Mega 138K Pro Dock | GW5AST-138B · GW5AST-LV138FPG676AC1/I0 | No verified OSS build; optional legacy vendor project |
+| Mega 138K Pro Dock | GW5AST-138B · GW5AST-LV138FPG676AES | No verified OSS build; optional legacy vendor project |
 | Mega 138K Pro Dock | GW5AST-138C · GW5AST-LV138FPG676AC1/I0 | OSS CAD Suite |
 | Console 60K | GW5AT-60B · GW5AT-LV60PG484AC1/I0 | OSS CAD Suite for new projects |
 | Console 138K | GW5AST-138C · GW5AST-LV138PG484AC1/I0 | OSS CAD Suite |
 
-Gowin EDA builds need `gw_sh` with the exact device in its catalog. The
+Optional legacy Gowin EDA builds need `gw_sh` with the exact device in its catalog. The
 commercial edition requires a license. Sipeed specifies Education 1.9.9+ or commercial 1.9.11.03+ for the
 138K Dock and commercial 1.9.9+ for the Pro. Use a current version and check
 the selected ordering part and revision. Set `GOWIN_EDA_ROOT` to the Gowin

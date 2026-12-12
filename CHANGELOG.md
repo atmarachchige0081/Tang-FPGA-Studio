@@ -7,9 +7,10 @@ All notable user-facing changes are recorded here.
 - Added candidate Tang Mega profiles and a self-checking LED/button starter.
 - Pinned matching October 3 OSS CAD Suite builds for Windows and Ubuntu.
   New Tang Console 60K projects use the open-source flow.
-- Added revision-aware custom FPGA target selection and explicit Gowin EDA
-  requirements for Rev B 138K targets. See the [compatibility matrix](docs/TANG_MEGA.md)
-  for hardware and release gates.
+- Added revision-aware custom FPGA target selection. Mega Rev B is documented
+  but not offered as an open-source build-ready target; its vendor project
+  generator remains available for existing configurations only. See the
+  [compatibility matrix](docs/TANG_MEGA.md) for hardware and release gates.
 
 
 ## 3.6.2 — 2026-12-01

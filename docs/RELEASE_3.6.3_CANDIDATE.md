@@ -7,15 +7,23 @@ The 60K Dock, 138K Dock Rev C, 138K Pro Rev C and new Console 60K projects build
 checksum-pinned October 3 OSS CAD Suite. The existing Console 138K Rev C
 profile also builds with that suite.
 
-The 138K Dock Rev B and 138K Pro Rev B profiles generate target-specific
-Gowin EDA projects. They pass simulation and Yosys synthesis. Gowin implementation still needs verification. Open-source Rev B
-implementation requires a new chip database and packer support.
+Mega 138K Rev B is **not supported by the open-source build flow** in this
+candidate. Its packages can identify the exact device, but the project wizard
+does not present them as build-ready. Existing vendor-configured Rev B projects
+can still generate target-specific Gowin EDA projects; simulation and Yosys
+synthesis passed, but vendor implementation has not been verified. Rev B needs
+an open-source chip database and packer support before it can meet the
+Gowin-EDA-free support goal. No Gowin EDA installation is required for the
+three open-source Mega starter targets.
 
 See the [compatibility matrix](TANG_MEGA.md) for all tested stages, the
 programmer settings, and the flash and peripheral status. Physical SRAM,
 LED/button and UART evidence on installed desktops is required before
 calling any Mega target fully supported. Flash boot and peripherals have
 separate test gates.
+
+This is a candidate, **not an all-Mega-boards release**. Do not mark issue #4
+complete on the strength of software CI alone.
 
 ## Candidate downloads and software acceptance
 
@@ -27,7 +35,7 @@ setup separately as described in [INSTALL.md](../INSTALL.md).
 
 | Platform | Verified package checks | Candidate artifact |
 | --- | --- | --- |
-| Windows x64 hosted validation | NSIS first run, all eight Mega packages, workspace upgrade, uninstall | [App-only installer](https://github.com/atmarachchige0081/Tang-FPGA-Studio/actions/runs/47550475090/artifacts/15945838559) |
+| Windows x64 hosted validation | NSIS first run, eight Mega package manifests (not eight OSS builds), workspace upgrade, uninstall | [App-only installer](https://github.com/atmarachchige0081/Tang-FPGA-Studio/actions/runs/47550475090/artifacts/15945838559) |
 | Ubuntu 22.04 x64 | Installed Debian package, native WebKit project workflow, AppImage smoke | [.deb and AppImage](https://github.com/atmarachchige0081/Tang-FPGA-Studio/actions/runs/47550475094/artifacts/15945343292) |
 | Ubuntu 24.04 x64 | Installed Debian package, native WebKit project workflow, AppImage smoke | [.deb and AppImage](https://github.com/atmarachchige0081/Tang-FPGA-Studio/actions/runs/47550475094/artifacts/15945703682) |
 | Ubuntu 26.04 x64 | Installed Debian package, native WebKit project workflow, AppImage smoke | [.deb and AppImage](https://github.com/atmarachchige0081/Tang-FPGA-Studio/actions/runs/47550475094/artifacts/15946043232) |
@@ -82,5 +90,6 @@ If you have one of these boards and can try the [candidate downloads](#candidate
    programming and verify result, then power-cycle and check the LED starter.
 
 The [setup and test matrix](TANG_MEGA.md) lists the exact profiles and
-Gowin EDA requirements. Rev B needs a compatible Gowin EDA installation for
-place and route.
+open-source limitations. Rev B cannot be built to a bitstream with the pinned
+open-source toolchain; a vendor tool is an optional legacy workaround, not a
+requirement for supported Mega projects.

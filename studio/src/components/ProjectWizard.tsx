@@ -75,9 +75,10 @@ export function ProjectWizard(): React.JSX.Element | null {
   const compatibleBoards = useMemo(() => {
     if (mode === "custom") return boards.filter((board) => targetKey(board) === targetId);
     const supported = selectedTemplate?.supportedBoards?.length ? selectedTemplate.supportedBoards : ["tang_primer_20k"];
-    return boards.filter((board) => supported.includes(board.id));
+    return boards.filter((board) => supported.includes(board.id) && (!board.id.startsWith("tang_mega_") || board.build?.backend === "oss-cad-suite"));
   }, [boards, mode, selectedTemplate, targetId]);
   const selectedBoard = compatibleBoards.find((board) => board.id === boardId) ?? compatibleBoards[0];
+  const unsupportedMegaRevision = Boolean(selectedBoard?.id.startsWith("tang_mega_") && selectedBoard.build?.backend !== "oss-cad-suite");
   const selectedTarget = selectedBoard ? fpgaTargetFromBoard(selectedBoard) : null;
   const nameProblem = projectNameProblem(projectName);
   const nameValid = !nameProblem;
@@ -111,7 +112,7 @@ export function ProjectWizard(): React.JSX.Element | null {
 
   const create = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!nameValid || !selectedBoard || loading || (mode === "template" ? !selectedTemplate : !customValid || !selectedTarget)) return;
+    if (!nameValid || !selectedBoard || loading || unsupportedMegaRevision || (mode === "template" ? !selectedTemplate : !customValid || !selectedTarget)) return;
     if (!await confirmDiscardUnsaved(useWorkbench.getState().tabs)) return;
     setLoading(true);
     setError("");
@@ -166,7 +167,8 @@ export function ProjectWizard(): React.JSX.Element | null {
             <label className="field-label">Project name<input className={!nameValid ? "invalid" : ""} value={projectName} maxLength={80} onChange={(event) => setProjectName(event.target.value)} placeholder="My UART Controller"/>{nameProblem && <small className="field-error">{nameProblem}</small>}</label>
             <label className="field-label">Save location<div className="location-picker"><input value={location} readOnly title={location}/><button type="button" className="secondary-button" onClick={() => void chooseLocation()} disabled={loading}><FolderOpen size={14}/> Browse…</button></div></label>
             <label className="field-label board-select">Physical board<select value={selectedBoard?.id ?? ""} onChange={(event) => setBoardId(event.target.value)}>{compatibleBoards.map((board) => <option key={board.id} value={board.id}>{board.name}</option>)}</select></label>
-            {selectedBoard?.build?.backend === "gowin-eda" && <p>Build requires Gowin EDA and access to its `gw_sh` tool.</p>}
+            {unsupportedMegaRevision && <p role="status">Open-source builds are not available for this Mega Rev B target yet. Choose a supported Rev C or 60K board; Rev B project creation is disabled until the open-source device database and packer are verified.</p>}
+            {!unsupportedMegaRevision && selectedBoard?.build?.backend === "gowin-eda" && <p>Build requires Gowin EDA and access to its `gw_sh` tool.</p>}
             {mode === "custom" && selectedBoard && selectedTarget ? <div className="custom-project-fields">
               <div className="target-properties"><div><span>FPGA vendor</span><strong>{selectedTarget.vendor}</strong></div><div><span>Device</span><code title={selectedTarget.device}>{selectedTarget.device}</code></div><div><span>Package / speed</span><strong>{selectedTarget.package} · {selectedTarget.speedGrade}</strong></div><div><span>Toolchain</span><strong>{selectedBoard.build?.backend ?? "oss-cad-suite"}</strong></div><div><span>Programmer</span><strong>{selectedBoard.programmer.backend} / {selectedBoard.programmer.board}</strong></div></div>
               <div className="custom-field-grid"><label className="field-label">Top module<input value={top} onChange={(event) => setTop(event.target.value)} className={!validIdentifier.test(top) ? "invalid" : ""}/></label><label className="field-label">Timing target (MHz)<input type="number" min="0.1" max="1000" step="0.1" value={clockMhz} onChange={(event) => setClockMhz(event.target.value)}/></label></div>
@@ -177,7 +179,7 @@ export function ProjectWizard(): React.JSX.Element | null {
           </section>
         </div>
         {error && <div className="wizard-error">{error}</div>}
-        <footer><button type="button" className="secondary-button" onClick={closeProjectWizard} disabled={loading}>Cancel</button><button type="submit" className="primary-button" disabled={!nameValid || !selectedBoard || loading || (mode === "template" ? !selectedTemplate : !customValid)}>{loading ? <LoaderCircle className="spin" size={15}/> : <FolderPlus size={15}/>} {loading ? "Creating..." : "Create project"}</button></footer>
+        <footer><button type="button" className="secondary-button" onClick={closeProjectWizard} disabled={loading}>Cancel</button><button type="submit" className="primary-button" disabled={!nameValid || !selectedBoard || loading || unsupportedMegaRevision || (mode === "template" ? !selectedTemplate : !customValid)}>{loading ? <LoaderCircle className="spin" size={15}/> : <FolderPlus size={15}/>} {loading ? "Creating..." : "Create project"}</button></footer>
       </form>
     </section>
   </div>;

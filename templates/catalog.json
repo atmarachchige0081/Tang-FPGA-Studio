@@ -27,7 +27,7 @@
     {
       "id": "mega_led_button",
       "name": "Tang Mega LED and buttons",
-      "description": "Blink an LED and check the active-low buttons with a self-checking simulation. The 60K and 138K Docks use an LED PMOD.",
+      "description": "Simulate an LED and button starter. Open-source builds cover Mega 60K and 138K Rev C; Rev B is not yet supported.",
       "level": "Beginner",
       "category": "Fundamentals",
       "base": "projects/_template",

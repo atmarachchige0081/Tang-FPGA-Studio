@@ -21,8 +21,8 @@ Requirements:
   the Tauri installer when necessary).
 - A supported Tang Nano, Tang Primer, or Tang Console board package; the Primer 20K Dock is
   the maintained hardware/JTAG/UART acceptance target.
-- The pinned OSS CAD Suite installed by `./fpga.ps1 setup`. Some
-  [Mega Rev B targets](TANG_MEGA.md) additionally require Gowin EDA.
+- The pinned OSS CAD Suite installed by `./fpga.ps1 setup`. Mega Rev B lacks
+  a verified open-source bitstream flow and is not a build-ready new target.
 
 Installed users launch **Tang FPGA Studio** from the Desktop or Start menu and
 do not need Python, Node.js, or Rust. Source contributors need current Node.js
@@ -54,6 +54,10 @@ parallel, repeats UI and backend suites, and exercises the backend's same-projec
 job lock. Parallelism is capped at four and defaults to two for laptop safety.
 GitHub Actions repeats platform-independent gates for every push and pull
 request.
+
+The 3.6.3 Mega candidate has passed app-only package checks. Its separate
+guided Windows installer still needs a successful dependency-install test;
+do not distribute that guided installer as a verified Mega package yet.
 
 `scripts/test-console-boards.ps1` exercises minimal, LED, counter, clocked,
 reset, and moderate designs on both Console packages. Without Gowin EDA it

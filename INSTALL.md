@@ -53,12 +53,13 @@ connected. Seat the core board fully in the Dock before powering it.
 | Git | Recommended | Downloads the repository and makes future updates easy. A ZIP download also works. |
 | Visual Studio Code | Optional | Provides another code editor and ready-made FPGA tasks. The included desktop Studio works without it. |
 | OSS CAD Suite | Yes | Contains Yosys, nextpnr, Project Apicula, openFPGALoader, Icarus Verilog, Verilator, GTKWave, and other FPGA tools. The repository installs it for you. |
-| Gowin EDA with the exact target | Mega 138K Rev B builds and existing vendor projects | Supplies place-and-route and packing. The Pro requires the commercial edition. |
+| Gowin EDA with the exact target | Optional legacy vendor projects only | Not required for the OSS-supported Mega 60K and 138K Rev C targets. Rev B has no verified OSS bitstream flow. |
 | Zadig | Only for Dock JTAG on Windows | Changes only the Dock's JTAG USB interface to WinUSB. The repository downloads and verifies it for you. |
 
 Installer users do **not** need WSL, Python, Node.js, Rust, `pip install`, or a
-virtual environment for the Primer walkthrough. Gowin EDA is needed only when
-building Mega 138K Rev B or an existing project configured for Gowin EDA.
+virtual environment for the Primer walkthrough. Gowin EDA is not needed for
+the OSS-supported Mega boards. Rev B is not yet a build-ready open-source
+target; existing vendor-configured projects can still use Gowin EDA optionally.
 
 ## A note about commands
 
@@ -268,10 +269,13 @@ Run '.\fpga.ps1 doctor' to validate the installation.
 
 Running setup again is safe. It reuses the verified installation.
 
-### Gowin EDA for Mega 138K Rev B
+### Optional legacy vendor flow for Mega 138K Rev B
 
-Check the [Tang Mega matrix](docs/TANG_MEGA.md) for the exact target and
-edition. New Console 60K projects use the updated OSS CAD Suite.
+This section is **not** part of the Gowin-EDA-free Studio setup. The project
+wizard does not offer Mega Rev B as a build-ready target. Use these steps only
+to maintain an existing vendor-configured project while open-source Rev B
+device and packer support is developed. Check the [Tang Mega matrix](docs/TANG_MEGA.md)
+for the exact target and edition. New Console 60K projects use OSS CAD Suite.
 
 1. Open Sipeed's official
    [Gowin IDE installation guide](https://wiki.sipeed.com/hardware/en/tang/common-doc/get_started/install-the-ide.html).

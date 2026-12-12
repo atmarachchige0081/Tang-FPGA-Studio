@@ -51,9 +51,9 @@ describe("configurable project and navigation UI", () => {
     const device = "GW5AST-LV138PG484AC1/I0";
     const boards = vi.spyOn(bridge, "boards").mockResolvedValue([
       primer,
-      { ...primer, id: "mega-b", name: "Mega Dock Rev B", device, family: "GW5AST-138B",
+      { ...primer, id: "tang_mega_138k_dock_b", name: "Mega Dock Rev B", device, family: "GW5AST-138B",
         build: { backend: "gowin-eda", deviceName: "GW5AST-138B", deviceVersion: "B" } },
-      { ...primer, id: "mega-c", name: "Mega Dock Rev C", device, family: "GW5AST-138C",
+      { ...primer, id: "tang_mega_138k_dock_c", name: "Mega Dock Rev C", device, family: "GW5AST-138C",
         build: { backend: "oss-cad-suite", deviceName: "GW5AST-138C", deviceVersion: "C" } },
     ]);
     try {
@@ -62,11 +62,13 @@ describe("configurable project and navigation UI", () => {
       fireEvent.click(await screen.findByRole("tab", { name: /Custom project/i }));
       fireEvent.click(await screen.findByRole("button", { name: /GW5AST-138B/i }));
       const boardSelect = screen.getByRole<HTMLSelectElement>("combobox", { name: "Physical board" });
-      expect(boardSelect.value).toBe("mega-b");
-      expect(screen.getByText(/Build requires Gowin EDA/)).toBeTruthy();
+      expect(boardSelect.value).toBe("tang_mega_138k_dock_b");
+      expect(screen.getByText(/Open-source builds are not available for this Mega Rev B target/)).toBeTruthy();
+      expect(screen.getByRole<HTMLButtonElement>("button", { name: "Create project" }).disabled).toBe(true);
       fireEvent.click(screen.getByRole("button", { name: /GW5AST-138C/i }));
-      expect(boardSelect.value).toBe("mega-c");
-      expect(screen.queryByText(/Build requires Gowin EDA/)).toBeNull();
+      expect(boardSelect.value).toBe("tang_mega_138k_dock_c");
+      expect(screen.queryByText(/Open-source builds are not available for this Mega Rev B target/)).toBeNull();
+      expect(screen.getByRole<HTMLButtonElement>("button", { name: "Create project" }).disabled).toBe(false);
     } finally {
       boards.mockRestore();
     }

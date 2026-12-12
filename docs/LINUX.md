@@ -129,9 +129,10 @@ runs real FPGA implementations. Both save screenshots and structured results.
 
 ## Features requiring external prerequisites
 
-- Mega 138K Rev B and existing projects using the vendor backend require
-  Linux Gowin EDA and a license for the selected device. Set `GOWIN_EDA_ROOT`
-  to the installation directory. See the [Tang Mega matrix](TANG_MEGA.md).
+- Mega 138K Rev B does not have a verified open-source bitstream flow and is
+  not offered as a build-ready new project. Existing projects using the optional
+  vendor backend require Linux Gowin EDA and a license for the selected device.
+  See the [Tang Mega matrix](TANG_MEGA.md).
 - AI Assistant requires the official Codex CLI in PATH and the user's own local
   authentication. Automated provider fixtures test protocol behavior but do not
   establish successful authenticated service calls.
